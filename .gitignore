@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.DS_Store
+src/storage/*.json
+src/storage/linkedin_session.json
+npm-debug.log
+yarn-error.log
+coverage
+.vscode
