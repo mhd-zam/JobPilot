@@ -9,7 +9,7 @@ export class LinkedinScraper {
     private static BASE_URL = 'https://www.linkedin.com';
     private static SESSION_PATH = path.join(process.cwd(), 'src', 'storage', 'linkedin_session.json');
 
-    static async scrape(searchUrl: string): Promise<ScrapeResult> {
+    static async scrape(locations: string[]): Promise<ScrapeResult> {
         const email = process.env.LINKEDIN_EMAIL;
         const password = process.env.LINKEDIN_PASSWORD;
 
@@ -19,7 +19,7 @@ export class LinkedinScraper {
 
         let browser: Browser | null = null;
         let page: Page | null = null;
-        const jobs: Job[] = [];
+        const allJobs: Job[] = [];
 
         try {
             await fs.ensureDir(path.dirname(this.SESSION_PATH));
@@ -69,195 +69,204 @@ export class LinkedinScraper {
                 console.log('Session is valid.');
             }
 
-            // --- NAVIGATE TO SEARCH ---
-            console.log(`Navigating to Search URL: ${searchUrl}`);
-            await page.goto(searchUrl, { waitUntil: 'domcontentloaded' });
-            await randomDelay(3000, 5000);
+            await page.goto(`${this.BASE_URL}/jobs/search/`, { waitUntil: 'domcontentloaded' });
+            await randomDelay(2000, 3000);
 
-            // --- SCRAPE & SCROLL ---
-            try {
-                await page.waitForSelector('.scaffold-layout__list-item, .jobs-search-results__list-item, .job-card-container', { timeout: 10000 });
-            } catch (e) {
-                console.warn('Timeout waiting for job list selector, trying fallback or proceeding...');
-            }
-
-            // Identify scrollable container using robust ancestor detection
-            console.log('Identifying scrollable container...');
-
-            let listContainer: any = null;
-
-            // Method: Find a job card and walk up to find the scrollable parent
-            try {
-                // Wait briefly for cards to be visible
-                const cardSelector = '.job-card-container, .scaffold-layout__list-item';
-                await page.waitForSelector(cardSelector, { timeout: 5000 });
-
-                if (await page.locator(cardSelector).first().isVisible()) {
-                    const handle = await page.evaluateHandle((selector) => {
-                        const card = document.querySelector(selector);
-                        if (!card) return null;
-
-                        let curr = card.parentElement;
-                        while (curr && curr !== document.body) {
-                            const style = window.getComputedStyle(curr);
-                            if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
-                                return curr;
-                            }
-                            curr = curr.parentElement;
-                        }
-                        return null; // Fallback
-                    }, cardSelector);
-
-                    if (handle.asElement()) {
-                        listContainer = handle;
-                        console.log('Found scrollable container via DOM traversal.');
-                    }
-                }
-            } catch (e) {
-                console.log('Error detecting scroll container via DOM, falling back to window scroll.');
-            }
-
-            console.log('Scrolling to load jobs...');
-            const scrollSteps = 5;
-
-            if (listContainer) {
-                for (let i = 0; i < scrollSteps; i++) {
-                    await listContainer.evaluate((node: HTMLElement) => {
-                        node.scrollTop = node.scrollHeight;
-                    });
-                    await randomDelay(1500, 2500); // Longer wait for lazy load
-                }
-            } else {
-                console.log('Using Window Scroll Fallback');
-                for (let i = 0; i < scrollSteps; i++) {
-                    await page.evaluate(() => window.scrollBy(0, window.innerHeight));
-                    await randomDelay(1500, 2500);
-                }
-            }
-
-            // Collect all jobs
-            const selectors = [
-                '.scaffold-layout__list-item',
-                '.jobs-search-results__list-item',
-                '.job-card-container'
-            ];
-
-            // Use the selector that returns the most results
-            let bestSelector = selectors[0];
-            let maxCount = 0;
-
-            for (const sel of selectors) {
-                const c = await page.locator(sel).count();
-                if (c > maxCount) {
-                    maxCount = c;
-                    bestSelector = sel;
-                }
-            }
-
-            let jobCards = page.locator(bestSelector);
-            let count = await jobCards.count();
-
-            console.log(`Found ${count} job cards using selector: ${bestSelector}`);
-
-            // Increased limit to capture more jobs
-            const limit = Math.min(count, 50);
+            for (const location of locations) {
+                console.log(`Processing location: ${location}`);
 
 
-            console.log(`Processing ${limit} jobs`);
 
-            for (let i = 0; i < limit; i++) {
-                const card = jobCards.nth(i);
+                // --- APPLY FILTERS ---
                 try {
-                    // --- Interaction: Load Details ---
-                    await card.scrollIntoViewIfNeeded();
+                    // 1. Location
+                    const locationInputSelector = 'input[aria-label="City, state, or zip code"]';
+                    await page.waitForSelector(locationInputSelector, { timeout: 5000 });
 
-                    // Click the card to load details in the side panel
-                    // Using a gentle click or force if needed
-                    await card.click({ position: { x: 20, y: 20 }, force: true });
+                    await page.click(locationInputSelector);
+                    await randomDelay(500, 1000);
 
-                    // Wait for the details pane to load
-                    // The #job-details element is the container for the job description
+                    // Clear input
                     try {
-                        await page.waitForSelector('#job-details', { timeout: 3000, state: 'visible' });
-                    } catch (e) {
-                        // Retry click
-                        console.log(`[Job ${i}] Retry click...`);
-                        await card.click({ force: true });
-                        await randomDelay(1000, 2000);
-                    }
-
-                    // --- Scrape Details (Right Pane) ---
-                    // 1. Description
-                    let description = '';
-                    try {
-                        if (await page.locator('#job-details').count() > 0) {
-                            description = await page.locator('#job-details').innerText();
-                        }
-                    } catch (e) {
-                        console.warn(`[Job ${i}] Failed to scrape description:`, e);
-                    }
-
-                    // 2. Posted Date
-                    let postedAt = '';
-                    try {
-                        // Look for posted date in the details header area
-                        // Selectors vary, but identifying text "ago" is robust
-                        const headerText = await page.locator('.job-details-jobs-unified-top-card, .jobs-unified-top-card, .jobs-search__job-details--wrapper').first().innerText().catch(() => '');
-                        const dateMatch = headerText.match(/(\d+\s+(?:minute|hour|day|week|month)s?\s+ago)/i);
-                        if (dateMatch) {
-                            postedAt = dateMatch[1];
+                        const clearBtn = await page.locator('button.jobs-search-box__clear-location-input, button[aria-label="Clear search location"]').first();
+                        if (await clearBtn.isVisible()) {
+                            await clearBtn.click();
+                            await randomDelay(500, 1000);
                         }
                     } catch (e) { /* ignore */ }
 
+                    await page.fill(locationInputSelector, '');
+                    await page.type(locationInputSelector, location, { delay: 50 });
+                    await randomDelay(1000, 1500);
+                    await page.press(locationInputSelector, 'Enter');
 
-                    const titleEl = card.locator('.job-card-list__title--link, .artdeco-entity-lockup__title a').first();
-                    const companyEl = card.locator('.artdeco-entity-lockup__subtitle, .job-card-container__company-name').first();
-                    const locationEl = card.locator('.job-card-container__metadata-wrapper li, .job-card-container__metadata-item').first();
+                    await page.waitForLoadState('domcontentloaded');
+                    await randomDelay(2000, 4000);
 
-                    const titleRaw = await titleEl.innerText().catch(() => 'Unknown Title');
-                    const companyRaw = await companyEl.innerText().catch(() => 'Unknown Company');
-                    const locationRaw = await locationEl.innerText().catch(() => 'Unknown Location');
+                    // 2. Date Posted -> Past 24 hours
+                    console.log('Applying Date Posted filter...');
+                    const dateFilterBtn = page.locator('button#searchFilter_timePostedRange, button[aria-label="Date posted filter"]').first();
+                    if (await dateFilterBtn.isVisible()) {
+                        await dateFilterBtn.click();
+                        await randomDelay(1000, 2000);
 
-                    console.log(`[Job ${i}] Raw Data:`, { titleRaw, companyRaw, locationRaw });
+                        const past24hInput = page.locator('input[value="r86400"], label[for="timePostedRange-r86400"]').first();
+                        if (await past24hInput.isVisible()) {
+                            await past24hInput.click({ force: true });
+                            await randomDelay(500, 1000);
 
-                    const title = titleRaw.trim().split('\n')[0];
-                    const company = companyRaw.trim().split('\n')[0];
-                    const location = locationRaw.trim().split('\n')[0];
+                            // Apply
+                            const showResultsBtn = page.locator('div[id*="timePostedRange"] button[data-control-name="filter_show_results"]').first();
+                            const applyBtn = page.locator('button[aria-label^="Apply current filter"], button.jobs-search-box__submit-button--connected').first();
 
-                    let applyUrl = '';
-                    const href = await titleEl.getAttribute('href');
-                    if (href) {
-                        applyUrl = href.startsWith('http') ? href : `https://www.linkedin.com${href}`;
-                        try {
-                            const urlObj = new URL(applyUrl);
-                            applyUrl = urlObj.origin + urlObj.pathname;
-                        } catch (e) { /* ignore */ }
+                            if (await showResultsBtn.isVisible()) {
+                                await showResultsBtn.click();
+                            } else if (await applyBtn.isVisible()) {
+                                await applyBtn.click();
+                            } else {
+                                await page.keyboard.press('Enter');
+                            }
+
+                            await randomDelay(2000, 3000);
+                            await page.waitForLoadState('domcontentloaded');
+                        } else {
+                            console.warn('"Past 24 hours" option not found.');
+                        }
                     }
 
-                    if (title !== 'Unknown Title') {
-                        console.log(`[Job ${i}] Processed: ${title} @ ${company}`);
-                        jobs.push({
-                            title,
-                            company,
-                            location,
-                            applyUrl,
-                            source: 'LinkedIn',
-                            description,
-                            postedAt,
-                            scrapedAt: new Date().toISOString(),
-                        });
-                    } else {
-                        console.warn(`[Job ${i}] Skipped due to unknown title`);
-                    }
-                } catch (err) {
-                    console.warn(`Error scraping LinkedIn job ${i}`, err);
+                } catch (e) {
+                    console.error('Error applying filters:', e);
                 }
+
+                // --- SCRAPE ---
+                try {
+                    await page.waitForSelector('.scaffold-layout__list-item, .jobs-search-results__list-item, .job-card-container', { timeout: 10000 });
+                } catch (e) {
+                    console.warn('Timeout waiting for job list selector...');
+                }
+
+                // Identify scrollable container logic (same as before)
+                console.log('Identifying scrollable container...');
+                let listContainer: any = null;
+                try {
+                    const cardSelector = '.job-card-container, .scaffold-layout__list-item';
+                    await page.waitForSelector(cardSelector, { timeout: 5000 });
+                    if (await page.locator(cardSelector).first().isVisible()) {
+                        const handle = await page.evaluateHandle((selector) => {
+                            const card = document.querySelector(selector);
+                            if (!card) return null;
+                            let curr = card.parentElement;
+                            while (curr && curr !== document.body) {
+                                const style = window.getComputedStyle(curr);
+                                if (style.overflowY === 'auto' || style.overflowY === 'scroll') return curr;
+                                curr = curr.parentElement;
+                            }
+                            return null;
+                        }, cardSelector);
+                        if (handle.asElement()) listContainer = handle;
+                    }
+                } catch (e) { /* ignore */ }
+
+                const scrollSteps = 5;
+                if (listContainer) {
+                    for (let i = 0; i < scrollSteps; i++) {
+                        await listContainer.evaluate((node: HTMLElement) => { node.scrollTop = node.scrollHeight; });
+                        await randomDelay(1500, 2500);
+                    }
+                } else {
+                    for (let i = 0; i < scrollSteps; i++) {
+                        await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+                        await randomDelay(1500, 2500);
+                    }
+                }
+
+                const selectors = ['.scaffold-layout__list-item', '.jobs-search-results__list-item', '.job-card-container'];
+                let bestSelector = selectors[0];
+                let maxCount = 0;
+                for (const sel of selectors) {
+                    const c = await page.locator(sel).count();
+                    if (c > maxCount) { maxCount = c; bestSelector = sel; }
+                }
+
+                let jobCards = page.locator(bestSelector);
+                let count = await jobCards.count();
+                console.log(`Found ${count} job cards for ${location}`);
+
+                const limit = Math.min(count, 50);
+
+                for (let i = 0; i < limit; i++) {
+                    const card = jobCards.nth(i);
+                    try {
+                        await card.scrollIntoViewIfNeeded();
+                        await card.click({ position: { x: 20, y: 20 }, force: true });
+
+                        try {
+                            await page.waitForSelector('#job-details', { timeout: 3000, state: 'visible' });
+                        } catch (e) {
+                            await card.click({ force: true });
+                            await randomDelay(1000, 2000);
+                        }
+
+                        let description = '';
+                        try {
+                            if (await page.locator('#job-details').count() > 0) {
+                                description = await page.locator('#job-details').innerText();
+                            }
+                        } catch (e) { /* ignore */ }
+
+                        let postedAt = '';
+                        try {
+                            const headerText = await page.locator('.job-details-jobs-unified-top-card, .jobs-unified-top-card, .jobs-search__job-details--wrapper').first().innerText().catch(() => '');
+                            const dateMatch = headerText.match(/(\d+\s+(?:minute|hour|day|week|month)s?\s+ago)/i);
+                            if (dateMatch) postedAt = dateMatch[1];
+                        } catch (e) { /* ignore */ }
+
+                        const titleEl = card.locator('.job-card-list__title--link, .artdeco-entity-lockup__title a').first();
+                        const companyEl = card.locator('.artdeco-entity-lockup__subtitle, .job-card-container__company-name').first();
+                        const locationEl = card.locator('.job-card-container__metadata-wrapper li, .job-card-container__metadata-item').first();
+
+                        const titleRaw = await titleEl.innerText().catch(() => 'Unknown Title');
+                        const companyRaw = await companyEl.innerText().catch(() => 'Unknown Company');
+                        const locationRaw = await locationEl.innerText().catch(() => 'Unknown Location');
+                        const title = titleRaw.trim().split('\n')[0];
+                        const company = companyRaw.trim().split('\n')[0];
+                        // Variable location is shadowing the location method parameter. Renaming scraped value.
+                        const locationScraped = locationRaw.trim().split('\n')[0];
+
+                        let applyUrl = '';
+                        const href = await titleEl.getAttribute('href');
+                        if (href) {
+                            applyUrl = href.startsWith('http') ? href : `https://www.linkedin.com${href}`;
+                            try {
+                                const urlObj = new URL(applyUrl);
+                                applyUrl = urlObj.origin + urlObj.pathname;
+                            } catch (e) { /* ignore */ }
+                        }
+
+                        if (title !== 'Unknown Title') {
+                            console.log(`Processed: ${title} @ ${company}`);
+                            allJobs.push({
+                                title,
+                                company,
+                                location: locationScraped,
+                                applyUrl,
+                                source: 'LinkedIn',
+                                description,
+                                postedAt,
+                                scrapedAt: new Date().toISOString(),
+                            });
+                        }
+                    } catch (err) {
+                        console.warn(`Error scraping LinkedIn job ${i}`, err);
+                    }
+                }
+
             }
 
             return {
                 success: true,
-                count: jobs.length,
-                jobs: jobs,
+                count: allJobs.length,
+                jobs: allJobs,
             };
 
         } catch (error: any) {

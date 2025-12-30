@@ -26,11 +26,12 @@ export class ScrapeController {
     static async scrapeLinkedin(req: Request, res: Response) {
         try {
             console.log('Received scrape request for LinkedIn.');
-            const { url } = req.body;
+            const { locations } = req.body;
 
-            const targetUrl = url || 'https://www.linkedin.com/jobs/search/?currentJobId=4328768936&f_TPR=r604800&geoId=91000001&keywords=web%20developer&location=Middle%20East&origin=JOB_SEARCH_PAGE_JOB_FILTER&originalSubdomain=in&refresh=true';
+            // Default locations if not provided
+            const targetLocations = locations;
 
-            const result = await LinkedinScraper.scrape(targetUrl);
+            const result = await LinkedinScraper.scrape(targetLocations);
 
             if (result.success && result.jobs) {
                 await ScrapeController.saveJobs(result.jobs);
