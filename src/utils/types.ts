@@ -5,6 +5,7 @@ export interface Job {
     applyUrl: string;
     source: string;
     postedAt?: string;
+    description?: string;
     scrapedAt: string;
 }
 

@@ -168,6 +168,48 @@ export class LinkedinScraper {
             for (let i = 0; i < limit; i++) {
                 const card = jobCards.nth(i);
                 try {
+                    // --- Interaction: Load Details ---
+                    await card.scrollIntoViewIfNeeded();
+
+                    // Click the card to load details in the side panel
+                    // Using a gentle click or force if needed
+                    await card.click({ position: { x: 20, y: 20 }, force: true });
+
+                    // Wait for the details pane to load
+                    // The #job-details element is the container for the job description
+                    try {
+                        await page.waitForSelector('#job-details', { timeout: 3000, state: 'visible' });
+                    } catch (e) {
+                        // Retry click
+                        console.log(`[Job ${i}] Retry click...`);
+                        await card.click({ force: true });
+                        await randomDelay(1000, 2000);
+                    }
+
+                    // --- Scrape Details (Right Pane) ---
+                    // 1. Description
+                    let description = '';
+                    try {
+                        if (await page.locator('#job-details').count() > 0) {
+                            description = await page.locator('#job-details').innerText();
+                        }
+                    } catch (e) {
+                        console.warn(`[Job ${i}] Failed to scrape description:`, e);
+                    }
+
+                    // 2. Posted Date
+                    let postedAt = '';
+                    try {
+                        // Look for posted date in the details header area
+                        // Selectors vary, but identifying text "ago" is robust
+                        const headerText = await page.locator('.job-details-jobs-unified-top-card, .jobs-unified-top-card, .jobs-search__job-details--wrapper').first().innerText().catch(() => '');
+                        const dateMatch = headerText.match(/(\d+\s+(?:minute|hour|day|week|month)s?\s+ago)/i);
+                        if (dateMatch) {
+                            postedAt = dateMatch[1];
+                        }
+                    } catch (e) { /* ignore */ }
+
+
                     const titleEl = card.locator('.job-card-list__title--link, .artdeco-entity-lockup__title a').first();
                     const companyEl = card.locator('.artdeco-entity-lockup__subtitle, .job-card-container__company-name').first();
                     const locationEl = card.locator('.job-card-container__metadata-wrapper li, .job-card-container__metadata-item').first();
@@ -200,6 +242,8 @@ export class LinkedinScraper {
                             location,
                             applyUrl,
                             source: 'LinkedIn',
+                            description,
+                            postedAt,
                             scrapedAt: new Date().toISOString(),
                         });
                     } else {
