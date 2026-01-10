@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import axios from "axios";
 import { Job } from "@/types/job";
 import { SearchBar } from "@/components/SearchBar";
@@ -10,10 +10,12 @@ import { JobDetails } from "@/components/JobDetails";
 import { JobListSkeleton } from "@/components/JobListSkeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { Header } from "@/components/Header";
+import { Loader2 } from "lucide-react";
 
 export default function JobPortal() {
     const [jobs, setJobs] = useState<Job[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true); // Initial load
+    const [fetchingMore, setFetchingMore] = useState(false); // Infinite scroll load
 
     // Filter States
     const [keyword, setKeyword] = useState("");
@@ -21,85 +23,105 @@ export default function JobPortal() {
     const [source, setSource] = useState<"all" | "linkedin" | "indeed">("all");
     const [dateRange, setDateRange] = useState<"all" | "24h" | "7d" | "30d">("all");
 
+    // Pagination States
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(true);
+
     const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+    const observerTarget = useRef(null);
 
-    // Fetch Jobs
-    const fetchJobs = async () => {
-        setLoading(true);
+    // Debounce ref to prevent rapid API calls
+    const debounceRef = useRef<NodeJS.Timeout>(null);
+
+    const fetchJobs = useCallback(async (isReset = false, currentPage = 1) => {
         try {
-            const { data } = await axios.get("http://localhost:4000/api/jobs");
-
-            // Handle different response structures:
-            let jobList: Job[] = [];
-            if (Array.isArray(data)) {
-                jobList = data;
-            } else if (data?.data && Array.isArray(data.data)) {
-                jobList = data.data;
-            } else if (data?.jobs && Array.isArray(data.jobs)) {
-                jobList = data.jobs;
+            if (isReset) {
+                setLoading(true);
+            } else {
+                setFetchingMore(true);
             }
 
-            setJobs(jobList);
+            const params = {
+                page: currentPage,
+                limit: 10,
+                keyword,
+                location,
+                source,
+                dateRange
+            };
 
-            if (jobList.length > 0 && !selectedJobId) {
-                setSelectedJobId(jobList[0].id);
+            const { data } = await axios.get("http://localhost:4000/api/jobs", { params });
+
+            const newJobs = data.data || [];
+            const pagination = data.pagination;
+
+            if (isReset) {
+                setJobs(newJobs);
+                if (newJobs.length > 0) setSelectedJobId(newJobs[0].id);
+            } else {
+                setJobs((prev) => [...prev, ...newJobs]);
             }
+
+            setHasMore(pagination ? pagination.hasMore : false);
+
         } catch (error) {
             console.error("Failed to fetch jobs:", error);
-            setJobs([]);
         } finally {
             setLoading(false);
+            setFetchingMore(false);
         }
-    };
+    }, [keyword, location, source, dateRange]);
 
+    // Effect for Filters (Debounced)
     useEffect(() => {
-        fetchJobs();
-    }, []);
+        if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    // Filter Logic
-    const filteredJobs = jobs.filter((job) => {
-        // 1. Keyword & Location
-        const matchesKeyword =
-            (job.title?.toLowerCase() || "").includes(keyword.toLowerCase()) ||
-            (job.company?.toLowerCase() || "").includes(keyword.toLowerCase());
+        debounceRef.current = setTimeout(() => {
+            setPage(1);
+            fetchJobs(true, 1);
+        }, 500); // 500ms debounce
 
-        const matchesLocation = (job.location?.toLowerCase() || "")
-            .includes(location.toLowerCase());
+        return () => {
+            if (debounceRef.current) clearTimeout(debounceRef.current);
+        };
+    }, [keyword, location, source, dateRange, fetchJobs]);
 
-        // 2. Source
-        const matchesSource = source === "all" || (job.source?.toLowerCase() || "") === source;
+    // Effect for Infinite Scroll
+    useEffect(() => {
+        // Determine if we should load more
+        if (page > 1) {
+            fetchJobs(false, page);
+        }
+    }, [page]); // Removed fetchJobs from dependency to avoid loop, strictly page driven
 
-        // 3. Date Range
-        let matchesDate = true;
-        if (dateRange !== "all" && job.scrapedAt) {
-            const jobDate = new Date(job.scrapedAt).getTime();
-            const now = new Date().getTime();
-            const diffInHours = (now - jobDate) / (1000 * 60 * 60);
+    // Intersection Observer
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && hasMore && !loading && !fetchingMore) {
+                    setPage((prev) => prev + 1);
+                }
+            },
+            { threshold: 1.0 }
+        );
 
-            if (dateRange === "24h") {
-                matchesDate = diffInHours <= 24;
-            } else if (dateRange === "7d") {
-                matchesDate = diffInHours <= 24 * 7;
-            } else if (dateRange === "30d") {
-                matchesDate = diffInHours <= 24 * 30;
-            }
+        if (observerTarget.current) {
+            observer.observe(observerTarget.current);
         }
 
-        return matchesKeyword && matchesLocation && matchesSource && matchesDate;
-    });
+        return () => {
+            if (observerTarget.current) observer.unobserve(observerTarget.current);
+        };
+    }, [hasMore, loading, fetchingMore]);
 
     const selectedJob = jobs.find((j) => j.id === selectedJobId) || null;
-    const displayJobs = filteredJobs;
 
     return (
         <div className="flex flex-col h-screen bg-background">
-            {/* Reusable Header */}
             <Header />
 
-            {/* Main Layout */}
             <div className="flex flex-1 overflow-hidden">
                 <div className="flex flex-col w-full max-w-7xl mx-auto">
-                    {/* Filters & Search */}
                     <SearchBar
                         keyword={keyword}
                         location={location}
@@ -114,13 +136,13 @@ export default function JobPortal() {
                     />
 
                     <div className="flex flex-1 overflow-hidden border-t border-border/50">
-                        {/* Left: Job List */}
+                        {/* Job List Container */}
                         <div className="w-[400px] border-r border-border/50 overflow-y-auto bg-background/50 custom-scrollbar">
-                            {loading ? (
+                            {loading && page === 1 ? (
                                 <JobListSkeleton />
-                            ) : displayJobs.length > 0 ? (
+                            ) : jobs.length > 0 ? (
                                 <div className="divide-y divide-border/50">
-                                    {displayJobs.map((job) => (
+                                    {jobs.map((job) => (
                                         <JobListItem
                                             key={job.id}
                                             job={job}
@@ -128,6 +150,14 @@ export default function JobPortal() {
                                             onClick={() => setSelectedJobId(job.id)}
                                         />
                                     ))}
+
+                                    {/* Infinite Scroll Trigger & Loader */}
+                                    <div ref={observerTarget} className="h-10 flex items-center justify-center p-4">
+                                        {fetchingMore && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
+                                        {!hasMore && jobs.length > 0 && (
+                                            <span className="text-xs text-muted-foreground">No more jobs</span>
+                                        )}
+                                    </div>
                                 </div>
                             ) : (
                                 <EmptyState onReset={() => {
@@ -139,7 +169,7 @@ export default function JobPortal() {
                             )}
                         </div>
 
-                        {/* Right: Job Details */}
+                        {/* Job Details */}
                         <div className="flex-1 overflow-hidden bg-background">
                             <JobDetails job={selectedJob} />
                         </div>
