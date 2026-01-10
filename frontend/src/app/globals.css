@@ -95,35 +95,36 @@
 }
 
 .dark {
-  /* Green Theme - Dark */
-  --background: oklch(0.12 0.02 145);
-  /* Deep green-tinted black */
+  /* Green Theme - Dark Mode Overrides */
+  --background: #000000;
+  /* Solid Black */
   --foreground: oklch(0.985 0 0);
 
-  --card: oklch(0.15 0.03 145);
+  --card: #1b1f23;
+  /* Dark Slate/Grey for cards */
   --card-foreground: oklch(0.985 0 0);
 
-  --popover: oklch(0.15 0.03 145);
+  --popover: #1b1f23;
   --popover-foreground: oklch(0.985 0 0);
 
   /* Adjusted for White Text Contrast */
   --primary: oklch(0.65 0.18 145);
-  /* Slightly darker green than before for white text contrast */
   --primary-foreground: oklch(0.985 0 0);
-  /* White Text */
 
-  --secondary: oklch(0.25 0.05 145);
+  --secondary: #1b1f23;
   --secondary-foreground: oklch(0.985 0 0);
 
-  --muted: oklch(0.2 0.03 145);
+  --muted: #1b1f23;
   --muted-foreground: oklch(0.708 0 0);
 
-  --accent: oklch(0.25 0.05 145);
+  --accent: #2d333b;
+  /* Slightly lighter for hover */
   --accent-foreground: oklch(0.985 0 0);
 
   --destructive: oklch(0.6 0.2 25);
-  --border: oklch(0.25 0.02 145);
-  --input: oklch(0.25 0.02 145);
+  --border: #30363d;
+  /* GitHub Dark Border */
+  --input: #30363d;
   --ring: oklch(0.65 0.18 145);
 
   --chart-1: oklch(0.65 0.18 145);
@@ -132,13 +133,13 @@
   --chart-4: oklch(0.8 0.1 180);
   --chart-5: oklch(0.8 0.1 130);
 
-  --sidebar: oklch(0.15 0.03 145);
+  --sidebar: #1b1f23;
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.65 0.18 145);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.25 0.05 145);
+  --sidebar-accent: #2d333b;
   --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.25 0.02 145);
+  --sidebar-border: #30363d;
   --sidebar-ring: oklch(0.65 0.18 145);
 }
 

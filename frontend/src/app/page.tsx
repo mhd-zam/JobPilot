@@ -135,43 +135,47 @@ export default function JobPortal() {
                         onDateRangeChange={setDateRange}
                     />
 
-                    <div className="flex flex-1 overflow-hidden border-t border-border/50">
-                        {/* Job List Container */}
-                        <div className="w-[400px] border-r border-border/50 overflow-y-auto bg-background/50 custom-scrollbar">
-                            {loading && page === 1 ? (
-                                <JobListSkeleton />
-                            ) : jobs.length > 0 ? (
-                                <div className="divide-y divide-border/50">
-                                    {jobs.map((job) => (
-                                        <JobListItem
-                                            key={job.id}
-                                            job={job}
-                                            isSelected={selectedJobId === job.id}
-                                            onClick={() => setSelectedJobId(job.id)}
-                                        />
-                                    ))}
+                    <div className="flex flex-1 overflow-hidden p-4 gap-4 bg-background">
+                        {/* Left: Job List Card */}
+                        <div className="w-[400px] flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden shadow-sm">
+                            <div className="flex-1 overflow-y-auto custom-scrollbar bg-card">
+                                {loading && page === 1 ? (
+                                    <JobListSkeleton />
+                                ) : jobs.length > 0 ? (
+                                    <div className="divide-y divide-border/50">
+                                        {jobs.map((job) => (
+                                            <JobListItem
+                                                key={job.id}
+                                                job={job}
+                                                isSelected={selectedJobId === job.id}
+                                                onClick={() => setSelectedJobId(job.id)}
+                                            />
+                                        ))}
 
-                                    {/* Infinite Scroll Trigger & Loader */}
-                                    <div ref={observerTarget} className="h-10 flex items-center justify-center p-4">
-                                        {fetchingMore && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
-                                        {!hasMore && jobs.length > 0 && (
-                                            <span className="text-xs text-muted-foreground">No more jobs</span>
-                                        )}
+                                        {/* Infinite Scroll Trigger & Loader */}
+                                        <div ref={observerTarget} className="h-10 flex items-center justify-center p-4">
+                                            {fetchingMore && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
+                                            {!hasMore && jobs.length > 0 && (
+                                                <span className="text-xs text-muted-foreground">No more jobs</span>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            ) : (
-                                <EmptyState onReset={() => {
-                                    setKeyword("");
-                                    setLocation("");
-                                    setSource("all");
-                                    setDateRange("all");
-                                }} />
-                            )}
+                                ) : (
+                                    <EmptyState onReset={() => {
+                                        setKeyword("");
+                                        setLocation("");
+                                        setSource("all");
+                                        setDateRange("all");
+                                    }} />
+                                )}
+                            </div>
                         </div>
 
-                        {/* Job Details */}
-                        <div className="flex-1 overflow-hidden bg-background">
-                            <JobDetails job={selectedJob} />
+                        {/* Right: Job Details Card */}
+                        <div className="flex-1 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden shadow-sm">
+                            <div className="flex-1 overflow-y-auto bg-card custom-scrollbar">
+                                <JobDetails job={selectedJob} />
+                            </div>
                         </div>
                     </div>
                 </div>
