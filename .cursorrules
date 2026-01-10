@@ -1,0 +1,6 @@
+# Backend Rules
+
+## Prisma Client
+- Always use the shared `PrismaClient` instance from `backend/src/utils/prisma.ts`.
+- Do not create new instances of `PrismaClient` (e.g., `new PrismaClient()`) to avoid connection exhaustion.
+- Import path: `import { prisma } from '../utils/prisma';` (or relative path to utils).

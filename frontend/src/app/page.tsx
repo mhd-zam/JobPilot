@@ -19,6 +19,7 @@ export default function JobPortal() {
     const [keyword, setKeyword] = useState("");
     const [location, setLocation] = useState("");
     const [source, setSource] = useState<"all" | "linkedin" | "indeed">("all");
+    const [dateRange, setDateRange] = useState<"all" | "24h" | "7d" | "30d">("all");
 
     const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
 
@@ -29,11 +30,7 @@ export default function JobPortal() {
             const { data } = await axios.get("http://localhost:4000/api/jobs");
 
             // Handle different response structures:
-            // 1. Flat array: [...]
-            // 2. Wrapped data: { success: true, data: [...] }
-            // 3. Wrapped jobs: { jobs: [...] }
             let jobList: Job[] = [];
-
             if (Array.isArray(data)) {
                 jobList = data;
             } else if (data?.data && Array.isArray(data.data)) {
@@ -61,14 +58,34 @@ export default function JobPortal() {
 
     // Filter Logic
     const filteredJobs = jobs.filter((job) => {
+        // 1. Keyword & Location
         const matchesKeyword =
             (job.title?.toLowerCase() || "").includes(keyword.toLowerCase()) ||
             (job.company?.toLowerCase() || "").includes(keyword.toLowerCase());
+
         const matchesLocation = (job.location?.toLowerCase() || "")
             .includes(location.toLowerCase());
+
+        // 2. Source
         const matchesSource = source === "all" || (job.source?.toLowerCase() || "") === source;
 
-        return matchesKeyword && matchesLocation && matchesSource;
+        // 3. Date Range
+        let matchesDate = true;
+        if (dateRange !== "all" && job.scrapedAt) {
+            const jobDate = new Date(job.scrapedAt).getTime();
+            const now = new Date().getTime();
+            const diffInHours = (now - jobDate) / (1000 * 60 * 60);
+
+            if (dateRange === "24h") {
+                matchesDate = diffInHours <= 24;
+            } else if (dateRange === "7d") {
+                matchesDate = diffInHours <= 24 * 7;
+            } else if (dateRange === "30d") {
+                matchesDate = diffInHours <= 24 * 30;
+            }
+        }
+
+        return matchesKeyword && matchesLocation && matchesSource && matchesDate;
     });
 
     const selectedJob = jobs.find((j) => j.id === selectedJobId) || null;
@@ -89,7 +106,12 @@ export default function JobPortal() {
                         onKeywordChange={setKeyword}
                         onLocationChange={setLocation}
                     />
-                    <FilterChips source={source} onSourceChange={setSource} />
+                    <FilterChips
+                        source={source}
+                        onSourceChange={setSource}
+                        dateRange={dateRange}
+                        onDateRangeChange={setDateRange}
+                    />
 
                     <div className="flex flex-1 overflow-hidden border-t border-border/50">
                         {/* Left: Job List */}
@@ -112,6 +134,7 @@ export default function JobPortal() {
                                     setKeyword("");
                                     setLocation("");
                                     setSource("all");
+                                    setDateRange("all");
                                 }} />
                             )}
                         </div>
