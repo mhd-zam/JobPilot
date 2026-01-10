@@ -4,6 +4,8 @@ import { LinkedinScraper } from '../scrapers/linkedin.scraper.js';
 import fs from 'fs-extra';
 import path from 'path';
 import { Job } from '../utils/types.js';
+import { prisma } from '../utils/prisma.js';
+
 
 export class ScrapeController {
     private static STORAGE_FILE = path.join(process.cwd(), 'src', 'storage', 'jobs.json');
@@ -34,10 +36,12 @@ export class ScrapeController {
             const result = await LinkedinScraper.scrape(targetLocations);
 
             if (result.success && result.jobs) {
+                console.log(`Scraped ${result.jobs.length} jobs for ${targetLocations.join(', ')}.`);
+
                 await ScrapeController.saveJobs(result.jobs);
             }
 
-            res.status(result.success ? 200 : 500).json(result);
+            res.json({ success: true, message: 'Scraping completed successfully.' });
         } catch (error: any) {
             res.status(500).json({ success: false, error: error.message });
         }
@@ -45,20 +49,38 @@ export class ScrapeController {
 
     private static async saveJobs(newJobs: Job[]) {
         try {
-            await fs.ensureFile(this.STORAGE_FILE);
+            const results = await Promise.all(
+                newJobs.map(job =>
+                    prisma.job.upsert({
+                        where: {
+                            title_company_applyUrl: {
+                                title: job.title,
+                                company: job.company,
+                                applyUrl: job.applyUrl,
+                            },
+                        },
+                        update: {}, // do nothing if duplicate
+                        create: {
+                            title: job.title,
+                            company: job.company,
+                            location: job.location,
+                            applyUrl: job.applyUrl,
+                            source: job.source,
+                            postedAt: job.postedAt ?? null,
+                            description: job.description ?? null,
+                            scrapedAt: new Date(job.scrapedAt),
+                        },
+                    })
+                )
+            );
 
-            let existingJobs: Job[] = [];
-            try {
-                existingJobs = await fs.readJSON(this.STORAGE_FILE);
-            } catch (err) {
-                existingJobs = [];
-            }
-
-            const updatedJobs = [...existingJobs, ...newJobs];
-            await fs.writeJSON(this.STORAGE_FILE, updatedJobs, { spaces: 2 });
-            console.log(`Saved ${newJobs.length} jobs to storage.`);
+            console.log(
+                `Database operation complete: ${results.length} jobs processed (duplicates skipped automatically).`
+            );
         } catch (err) {
-            console.error('Error saving jobs to file:', err);
+            console.error("Error saving jobs:", err);
+            throw err;
         }
     }
+
 }

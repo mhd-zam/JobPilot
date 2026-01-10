@@ -32,7 +32,7 @@ export class LinkedinScraper {
             };
 
             if (await fs.pathExists(this.SESSION_PATH)) {
-                console.log('Found existing session file, loading...');
+
                 contextOptions.storageState = this.SESSION_PATH;
             }
 
@@ -40,14 +40,14 @@ export class LinkedinScraper {
             page = await context.newPage();
 
             // --- LOGIN CHECK ---
-            console.log('Navigating to LinkedIn...');
+
             await page.goto(`${this.BASE_URL}/feed`, { waitUntil: 'domcontentloaded' });
             await randomDelay(2000, 3000);
 
             const isLoggedIn = await page.isVisible('.global-nav__me-photo, #global-nav-typeahead');
 
             if (!isLoggedIn) {
-                console.log('Session expired or not found. Logging in...');
+
                 await page.goto(`${this.BASE_URL}/login`);
                 await randomDelay(1000, 2000);
 
@@ -57,12 +57,9 @@ export class LinkedinScraper {
                     await page.fill('#password', password);
                     await randomDelay(500, 1500);
                     await page.click('button[type="submit"]');
-
-                    console.log('Submitted credentials. Waiting for navigation...');
                     await page.waitForNavigation({ waitUntil: 'domcontentloaded' });
                     await randomDelay(2000, 4000);
 
-                    console.log('Saving new session state...');
                     await context.storageState({ path: this.SESSION_PATH });
                 }
             } else {
@@ -73,9 +70,6 @@ export class LinkedinScraper {
             await randomDelay(2000, 3000);
 
             for (const location of locations) {
-                console.log(`Processing location: ${location}`);
-
-
 
                 // --- APPLY FILTERS ---
                 try {
@@ -93,10 +87,13 @@ export class LinkedinScraper {
                             await clearBtn.click();
                             await randomDelay(500, 1000);
                         }
-                    } catch (e) { /* ignore */ }
+                    } catch (e) {
+                        console.log('Failed to clear location input:', e);
+                        /* ignore */
+                    }
 
                     await page.fill(locationInputSelector, '');
-                    await page.type(locationInputSelector, location, { delay: 50 });
+                    await page.type(locationInputSelector, location, { delay: 150 });
                     await randomDelay(1000, 1500);
                     await page.press(locationInputSelector, 'Enter');
 
@@ -104,7 +101,7 @@ export class LinkedinScraper {
                     await randomDelay(2000, 4000);
 
                     // 2. Date Posted -> Past 24 hours
-                    console.log('Applying Date Posted filter...');
+
                     const dateFilterBtn = page.locator('button#searchFilter_timePostedRange, button[aria-label="Date posted filter"]').first();
                     if (await dateFilterBtn.isVisible()) {
                         await dateFilterBtn.click();
@@ -146,7 +143,7 @@ export class LinkedinScraper {
                 }
 
                 // Identify scrollable container logic (same as before)
-                console.log('Identifying scrollable container...');
+
                 let listContainer: any = null;
                 try {
                     const cardSelector = '.job-card-container, .scaffold-layout__list-item';
@@ -190,7 +187,6 @@ export class LinkedinScraper {
 
                 let jobCards = page.locator(bestSelector);
                 let count = await jobCards.count();
-                console.log(`Found ${count} job cards for ${location}`);
 
                 const limit = Math.min(count, 50);
 
@@ -244,7 +240,7 @@ export class LinkedinScraper {
                         }
 
                         if (title !== 'Unknown Title') {
-                            console.log(`Processed: ${title} @ ${company}`);
+
                             allJobs.push({
                                 title,
                                 company,
