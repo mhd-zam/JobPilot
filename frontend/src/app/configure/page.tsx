@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import axios from "axios";
 import { Header } from "@/components/Header";
+import { scrapeService } from "@/services/scrape.service";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,7 @@ export default function ConfigurePage() {
         setSyncStatus(null);
         try {
             // Trigger LinkedIn Scraper
-            await axios.post("http://localhost:4000/api/scrape/linkedin", {
+            await scrapeService.scrapeLinkedin({
                 keywords: ["software engineer", "developer"], // Default configs
                 locations: ["Dubai"],
             });

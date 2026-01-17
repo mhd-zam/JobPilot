@@ -40,7 +40,7 @@ export function FilterChips({
                             key={s.value}
                             onClick={() => onSourceChange(s.value)}
                             className={cn(
-                                "px-3 py-1 rounded-md text-xs font-medium transition-colors border",
+                                "px-3 py-1 rounded-md text-xs font-medium transition-colors border cursor-pointer",
                                 source === s.value
                                     ? "bg-primary/10 border-primary/20 text-primary"
                                     : "bg-transparent border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
@@ -61,7 +61,7 @@ export function FilterChips({
                             key={d.value}
                             onClick={() => onDateRangeChange(d.value)}
                             className={cn(
-                                "px-3 py-1 rounded-md text-xs font-medium transition-colors border",
+                                "px-3 py-1 rounded-md text-xs font-medium transition-colors border cursor-pointer",
                                 dateRange === d.value
                                     ? "bg-primary/10 border-primary/20 text-primary"
                                     : "bg-transparent border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"

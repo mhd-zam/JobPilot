@@ -1,34 +1,59 @@
-import { Request, Response } from 'express';
-import { prisma } from '../utils/prisma.js';
-import { buildJobFilter } from '../utils/filters.js';
-import { getPaginationParams, getPaginationResult } from '../utils/pagination.js';
+import { Request, Response, NextFunction } from 'express';
+import { JobService } from '../services/job.service.js';
+import { z } from 'zod';
 
-export const JobController = {
-    getJobs: async (req: Request, res: Response) => {
+const getJobsSchema = z.object({
+    page: z.string().optional(),
+    limit: z.string().optional(),
+    keyword: z.string().optional(),
+    location: z.string().optional(),
+    source: z.string().optional(),
+    dateRange: z.string().optional(),
+});
+
+export class JobController {
+    private static jobService = new JobService();
+
+    static async getJobs(req: Request, res: Response, next: NextFunction) {
         try {
-            const { page, limit, skip } = getPaginationParams(req.query);
+            const query = getJobsSchema.parse(req.query);
+            let preferredRoles: string[] = [];
 
-            const where = buildJobFilter(req.query as any);
+            // If no keyword is provided, check if we can personalize results
+            if (!query.keyword) {
+                // @ts-ignore
+                const userId = req.user?.userId;
+                if (userId) {
+                    // We need to fetch the user to get their preferences
+                    // Ideally check cache or use a lightweight query, but strict separation concerns:
+                    // We'll use AuthService or Prisma directly here for 'smart feed' logic
+                    // For now, let's assume we can get it via AuthService or just inject it if we had a userService.
+                    // To keep it simple without circular deps, let's use a quick Prisma call or AuthService.
 
-            // Fetch Jobs & Count
-            const [jobs, total] = await Promise.all([
-                prisma.job.findMany({
-                    where,
-                    skip,
-                    take: limit,
-                    orderBy: { scrapedAt: 'desc' }
-                }),
-                prisma.job.count({ where })
-            ]);
+                    // Actually, let's use the AuthService since it's already serving AuthController
+                    const authService = new (require('../services/auth.service').AuthService)();
+                    const user = await authService.getUserById(userId);
+                    if (user && user.preferredRoles) {
+                        preferredRoles = user.preferredRoles;
+                    }
+                }
+            }
 
-            res.json({
-                success: true,
-                data: jobs,
-                pagination: getPaginationResult(total, limit, page)
+            // Convert page/limit to numbers for the service if needed, 
+            // but the service handles "Number(params.page)" internally currently.
+            // Ideally we'd refine the schema to transform, but let's keep it simple for now matching existing service.
+
+            const result = await JobController.jobService.getJobs({
+                ...query,
+                page: query.page ? Number(query.page) : undefined,
+                limit: query.limit ? Number(query.limit) : undefined,
+                preferredRoles
             });
+
+            res.json(result);
         } catch (error) {
-            console.error('Error fetching jobs:', error);
-            res.status(500).json({ success: false, error: 'Failed to fetch jobs' });
+            next(error);
         }
     }
-};
+}
+

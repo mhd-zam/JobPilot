@@ -37,13 +37,13 @@ export function JobDetailSheet({ job, open, onOpenChange }: JobDetailSheetProps)
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="sm:max-w-2xl w-[95vw] p-0 flex flex-col h-full border-l border-zinc-200 dark:border-zinc-800 shadow-2xl">
+            <SheetContent className="sm:max-w-2xl w-[95vw] p-0 flex flex-col h-full border-l border-zinc-200 dark:border-zinc-800">
                 {/* Header Section */}
                 <SheetHeader className="p-6 md:p-8 bg-zinc-50/50 dark:bg-zinc-900/50 backdrop-blur-sm border-b">
                     <div className="flex flex-col gap-6">
                         <div className="flex justify-between items-start gap-4">
                             <div className="flex items-start gap-4">
-                                <div className={`h-16 w-16 rounded-xl ${getAvatarColor(job.company)} flex items-center justify-center shadow-sm`}>
+                                <div className={`h-16 w-16 rounded-xl ${getAvatarColor(job.company)} flex items-center justify-center`}>
                                     <span className="text-white text-2xl font-bold">{initial}</span>
                                 </div>
                                 <div className="space-y-1.5">
@@ -62,18 +62,18 @@ export function JobDetailSheet({ job, open, onOpenChange }: JobDetailSheetProps)
                             </div>
                             <Badge
                                 variant="secondary"
-                                className="h-7 px-3 text-sm font-medium bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 shadow-sm shrink-0"
+                                className="h-7 px-3 text-sm font-medium bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 shrink-0"
                             >
                                 {job.source}
                             </Badge>
                         </div>
 
                         <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-2 bg-background px-3 py-1.5 rounded-lg border shadow-sm">
+                            <div className="flex items-center gap-2 bg-background px-3 py-1.5 rounded-lg border">
                                 <Calendar className="h-4 w-4 text-zinc-500" />
                                 <span>Posted on {job.postedAt || "Unknown date"}</span>
                             </div>
-                            <div className="flex items-center gap-2 bg-background px-3 py-1.5 rounded-lg border shadow-sm">
+                            <div className="flex items-center gap-2 bg-background px-3 py-1.5 rounded-lg border">
                                 <Globe className="h-4 w-4 text-zinc-500" />
                                 <span>Remote friendly</span> {/* Placeholder for now */}
                             </div>
@@ -100,7 +100,7 @@ export function JobDetailSheet({ job, open, onOpenChange }: JobDetailSheetProps)
 
                 {/* Footer */}
                 <div className="p-6 border-t bg-background/95 backdrop-blur z-10">
-                    <Button className="w-full h-12 text-base font-medium shadow-lg hover:shadow-xl transition-all" size="lg" asChild>
+                    <Button className="w-full h-12 text-base font-medium transition-all shadow-none" size="lg" asChild>
                         <a href={job.applyUrl} target="_blank" rel="noopener noreferrer">
                             Apply Now on {job.source}
                             <ExternalLink className="ml-2 h-4 w-4" />

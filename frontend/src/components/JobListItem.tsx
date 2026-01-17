@@ -17,11 +17,11 @@ export function JobListItem({ job, isSelected, onClick }: JobListItemProps) {
         <button
             onClick={onClick}
             className={cn(
-                "w-full text-left p-4 border-b border-border/50 transition-colors group",
+                "w-full text-left p-4 border-b border-border/50 transition-colors group cursor-pointer",
                 "hover:bg-muted/40",
                 isSelected
                     ? "bg-primary/5"
-                    : "bg-background"
+                    : "bg-card"
             )}
         >
             <div className="flex items-start gap-3">

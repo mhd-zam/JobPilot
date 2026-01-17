@@ -8,21 +8,74 @@ datasource db {
 }
 
 model Job {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  title       String
-  company     String
-  location    String
-  applyUrl    String
-  source      String
-  postedAt    String?
-  description String?
-  scrapedAt   DateTime @default(now())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                    String                 @id @default(auto()) @map("_id") @db.ObjectId
+  title                 String
+  company               String
+  location              String
+  applyUrl              String
+  source                String
+  postedAt              String?
+  description           String?
+  skills                String[]               @default([])
+  salary                String?
+  experienceLevel       String?
+  scrapedAt             DateTime               @default(now())
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  generatedApplications GeneratedApplication[]
 
   @@unique([title, company, applyUrl])
   @@index([source])
   @@index([scrapedAt])
   @@index([location])
   @@map("jobs")
+}
+
+model User {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  email              String   @unique
+  password           String
+  name               String?
+  resumeText         String?
+  skills             String[] @default([])
+  experienceLevel    String?
+  preferredRoles     String[] @default([])
+  preferredLocations String[] @default([])
+
+  applications GeneratedApplication[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model GeneratedApplication {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String   @db.ObjectId
+  jobId        String   @db.ObjectId
+  coverLetter  String?
+  customResume String?
+  status       String   @default("GENERATED")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  job  Job  @relation(fields: [jobId], references: [id])
+
+  @@map("applications")
+}
+
+model JobAnalysisCache {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String   @db.ObjectId
+  jobDescHash    String // Hash of job description to identify unique analyses
+  matchScore     Int
+  matchAnalysis  String
+  missingSkills  String[]
+  matchingSkills String[]
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, jobDescHash])
+  @@map("job_analysis_cache")
 }

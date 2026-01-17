@@ -3,18 +3,24 @@ export interface JobFilterParams {
     location?: string;
     source?: string;
     dateRange?: string;
+    preferredRoles?: string[];
 }
 
 export const buildJobFilter = (params: JobFilterParams) => {
-    const { keyword, location, source, dateRange } = params;
+    const { keyword, location, source, dateRange, preferredRoles } = params;
     const where: any = {};
 
-    // Keyword Filter (Title or Company)
+    // Keyword Filter (Title or Company) - Takes Priority
     if (keyword) {
         where.OR = [
             { title: { contains: keyword, mode: 'insensitive' } },
             { company: { contains: keyword, mode: 'insensitive' } }
         ];
+    } else if (preferredRoles && preferredRoles.length > 0) {
+        // Fallback: Filter by Preferred Roles (Any Match)
+        where.OR = preferredRoles.map(role => ({
+            title: { contains: role, mode: 'insensitive' }
+        }));
     }
 
     // Location Filter

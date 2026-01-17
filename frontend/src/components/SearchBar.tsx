@@ -27,7 +27,7 @@ export function SearchBar({
                             placeholder="Search by company, title, or keywords"
                             value={keyword}
                             onChange={(e) => onKeywordChange(e.target.value)}
-                            className="pl-9 h-10 bg-muted/20 border-border hover:border-primary/30 focus-visible:ring-1 focus-visible:ring-primary/50 shadow-none rounded-md transition-colors"
+                            className="pl-9 h-10 bg-card border-border hover:border-primary/30 focus-visible:ring-1 focus-visible:ring-primary/50 shadow-none rounded-md transition-colors"
                         />
                     </div>
 
@@ -38,7 +38,7 @@ export function SearchBar({
                             placeholder="City, state, or remote"
                             value={location}
                             onChange={(e) => onLocationChange(e.target.value)}
-                            className="pl-9 h-10 bg-muted/20 border-border hover:border-primary/30 focus-visible:ring-1 focus-visible:ring-primary/50 shadow-none rounded-md transition-colors"
+                            className="pl-9 h-10 bg-card border-border hover:border-primary/30 focus-visible:ring-1 focus-visible:ring-primary/50 shadow-none rounded-md transition-colors"
                         />
                     </div>
                 </div>

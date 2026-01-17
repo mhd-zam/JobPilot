@@ -1,0 +1,161 @@
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import { config } from "../config/env.js";
+
+const genAI = new GoogleGenerativeAI(config.GEMINI_API_KEY);
+
+// Rules for the AI (System Prompts)
+const MATCHING_PROMPT = `
+You are an expert HR Recruitment Specialist.
+Task: Compare a Candidate's Resume against a Job Description.
+
+Output (JSON only):
+{
+  "score": number, // 0-100
+  "reason": "Concise explanation (max 2 sentences).",
+  "missingSkills": ["skill1", "skill2"],
+  "matchingSkills": ["skill1", "skill2"]
+}
+
+Rules:
+1. Skills Match (40%): Core tech stack match.
+2. Experience (30%): Relevant years and roles.
+3. Role Alignment (20%): Title and summary match.
+4. Education (10%): Degree match.
+`;
+
+const COVER_LETTER_PROMPT = `
+You are a professional Career Coach.
+Task: Write a tailored Cover Letter.
+
+Rules:
+1. Professional & Enthusiastic tone.
+2. Highlight specific achievements from resume that match the job.
+3. No invented experiences.
+4. Output as Markdown.
+`;
+
+const EXTRACTION_PROMPT = `
+You are a Job Data Extractor.
+Task: Extract structured data from a Job Description.
+
+Output (JSON only):
+{
+  "skills": ["skill1", "skill2"], // Max 10 most relevant technical/soft skills
+  "salary": "string" | null, // e.g. "$100k - $120k", "50,000 INR", or null if not found
+  "experienceLevel": "Entry" | "Mid" | "Senior" | "Lead" | "Intern" | null
+}
+`;
+
+const PROFILE_PROMPT = `
+You are a Resume Analyzer.
+Task: Extract a Candidate Profile from their Resume.
+
+Output (JSON only):
+{
+  "skills": ["skill1", "skill2"], // Top 15 technical/soft skills
+  "experienceLevel": "Entry" | "Mid" | "Senior" | "Lead" | "Intern",
+  "preferredRoles": ["role1", "role2"], // Infer 3-5 best fit job titles based on experience
+  "preferredLocations": ["loc1", "loc2"] // Extract location preference if mentioned, or current location
+}
+`;
+
+export class AiService {
+    private model;
+
+    constructor() {
+        // Fallback to a model available to the user's API key
+        this.model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-preview-09-2025" });
+    }
+
+    async analyzeMatch(resumeText: string, jobDescription: string) {
+        const prompt = `
+        ${MATCHING_PROMPT}
+
+        RESUME:
+        ${resumeText.substring(0, 10000)}
+
+        JOB DESCRIPTION:
+        ${jobDescription.substring(0, 5000)}
+        `;
+
+        try {
+            const result = await this.model.generateContent(prompt);
+            const response = await result.response;
+            const text = response.text();
+
+            // Clean markdown json
+            const cleaned = text.replace(/```json/g, '').replace(/```/g, '').trim();
+            return JSON.parse(cleaned);
+        } catch (error) {
+            console.error("AI Analysis Failed:", error);
+            // Return fallback instead of crashing
+            return { score: 0, reason: "AI Analysis failed", missingSkills: [], matchingSkills: [] };
+        }
+    }
+
+    async extractJobMetadata(jobDescription: string) {
+        if (!jobDescription || jobDescription.length < 50) {
+            return { skills: [], salary: null, experienceLevel: null };
+        }
+
+        const prompt = `
+        ${EXTRACTION_PROMPT}
+
+        JOB DESCRIPTION:
+        ${jobDescription.substring(0, 5000)}
+        `;
+
+        try {
+            const result = await this.model.generateContent(prompt);
+            const response = await result.response;
+            const text = response.text();
+            const cleaned = text.replace(/```json/g, '').replace(/```/g, '').trim();
+            return JSON.parse(cleaned);
+        } catch (error) {
+            console.error("AI Extraction Failed:", error);
+            return { skills: [], salary: null, experienceLevel: null };
+        }
+    }
+
+    async generateCoverLetter(resumeText: string, jobDescription: string) {
+        const prompt = `
+        ${COVER_LETTER_PROMPT}
+
+        RESUME:
+        ${resumeText.substring(0, 10000)}
+
+        JOB DESCRIPTION:
+        ${jobDescription.substring(0, 5000)}
+        `;
+
+        try {
+            const result = await this.model.generateContent(prompt);
+            const response = await result.response;
+            return response.text();
+        } catch (error) {
+            console.error("AI Generation Failed:", error);
+            return "Failed to generate cover letter.";
+        }
+    }
+
+    async extractProfile(resumeText: string) {
+        const prompt = `
+        ${PROFILE_PROMPT}
+
+        RESUME:
+        ${resumeText.substring(0, 15000)}
+        `;
+
+        try {
+            const result = await this.model.generateContent(prompt);
+            const response = await result.response;
+            const text = response.text();
+
+            const cleaned = text.replace(/```json/g, '').replace(/```/g, '').trim();
+            return JSON.parse(cleaned);
+        } catch (error) {
+            console.error("AI Profile Extraction Failed:", error);
+            return { skills: [], experienceLevel: null, preferredRoles: [], preferredLocations: [] };
+        }
+    }
+}

@@ -1,6 +1,10 @@
-import "dotenv/config";
-import { PrismaClient } from '@prisma/client'
 
-const prisma = new PrismaClient()
+import { PrismaClient } from '@prisma/client';
+import { config } from '../config/env.js';
 
-export { prisma }
+// Prevent multiple instances of Prisma Client in development
+const globalForPrisma = global as unknown as { prisma: PrismaClient };
+
+export const prisma = globalForPrisma.prisma || new PrismaClient();
+
+if (config.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;

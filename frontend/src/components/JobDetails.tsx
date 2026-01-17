@@ -1,6 +1,10 @@
 "use client";
 
 import { Job } from "@/types/job";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { resumeService, MatchAnalysis } from "@/services/resume.service";
+import { MatchScore } from "@/components/MatchScore";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -23,6 +27,32 @@ interface JobDetailsProps {
 }
 
 export function JobDetails({ job }: JobDetailsProps) {
+    // 1. Hooks (Must be at top)
+    const { user } = useAuth();
+    const [analysis, setAnalysis] = useState<MatchAnalysis | null>(null);
+    const [analyzing, setAnalyzing] = useState(false);
+
+    // Reset analysis when job changes
+    useEffect(() => {
+        setAnalysis(null);
+        if (job && user && user.resumeText) {
+            analyzeJob(job.description || job.title);
+        }
+    }, [job?.id, user?.resumeText]);
+
+    const analyzeJob = async (description: string) => {
+        setAnalyzing(true);
+        try {
+            const result = await resumeService.analyzeJobMatch(description);
+            setAnalysis(result);
+        } catch (error) {
+            console.error("Analysis failed", error);
+        } finally {
+            setAnalyzing(false);
+        }
+    };
+
+    // 2. Conditional Rendering (Early returns)
     if (!job) {
         return (
             <div className="flex flex-col items-center justify-center h-full text-muted-foreground bg-muted/5">
@@ -36,8 +66,9 @@ export function JobDetails({ job }: JobDetailsProps) {
 
     const initial = job.company.charAt(0).toUpperCase();
 
+    // 3. Main Return
     return (
-        <div className="h-full flex flex-col bg-background overflow-hidden relative">
+        <div className="h-full flex flex-col bg-card overflow-hidden relative">
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto custom-scrollbar">
                 {/* Header Section */}
@@ -79,7 +110,7 @@ export function JobDetails({ job }: JobDetailsProps) {
                     </div>
 
                     <div className="flex items-center gap-3 mt-6">
-                        <Button className="flex-1 h-10 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-none border-0" asChild>
+                        <Button className="h-10 px-6 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-none border-0" asChild>
                             <a href={job.applyUrl} target="_blank" rel="noopener noreferrer">
                                 Apply Now
                                 <ExternalLink className="ml-2 h-4 w-4" />
@@ -96,6 +127,21 @@ export function JobDetails({ job }: JobDetailsProps) {
 
                 {/* Content */}
                 <div className="p-8 max-w-4xl">
+
+                    {/* AI Match Score Section */}
+                    {user?.resumeText && (
+                        <div className="mb-8">
+                            {analyzing ? (
+                                <div className="p-4 border rounded-lg bg-muted/5 animate-pulse">
+                                    <div className="h-4 bg-muted w-1/3 mb-2 rounded"></div>
+                                    <div className="h-2 bg-muted w-full rounded"></div>
+                                </div>
+                            ) : analysis ? (
+                                <MatchScore analysis={analysis} />
+                            ) : null}
+                        </div>
+                    )}
+
                     {/* Highlights */}
                     <div className="mb-8 p-0">
                         <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3">

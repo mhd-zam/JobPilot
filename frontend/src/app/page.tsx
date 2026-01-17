@@ -1,13 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import axios from "axios";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
+import { jobService } from "@/services/job.service";
 import { Job } from "@/types/job";
 import { SearchBar } from "@/components/SearchBar";
 import { FilterChips } from "@/components/FilterChips";
 import { JobListItem } from "@/components/JobListItem";
 import { JobDetails } from "@/components/JobDetails";
 import { JobListSkeleton } from "@/components/JobListSkeleton";
+import { JobDetailsSkeleton } from "@/components/JobDetailsSkeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { Header } from "@/components/Header";
 import { Loader2 } from "lucide-react";
@@ -30,10 +33,22 @@ export default function JobPortal() {
     const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
     const observerTarget = useRef(null);
 
+    // Auth Protection
+    const { user, isLoading: authLoading } = useAuth();
+    const router = useRouter();
+
+    useEffect(() => {
+        if (!authLoading && !user) {
+            router.push("/login");
+        }
+    }, [user, authLoading, router]);
+
     // Debounce ref to prevent rapid API calls
     const debounceRef = useRef<NodeJS.Timeout>(null);
 
     const fetchJobs = useCallback(async (isReset = false, currentPage = 1) => {
+        if (!user) return; // Don't fetch if not logged in
+
         try {
             if (isReset) {
                 setLoading(true);
@@ -50,7 +65,7 @@ export default function JobPortal() {
                 dateRange
             };
 
-            const { data } = await axios.get("http://localhost:4000/api/jobs", { params });
+            const data = await jobService.getJobs(params);
 
             const newJobs = data.data || [];
             const pagination = data.pagination;
@@ -70,7 +85,7 @@ export default function JobPortal() {
             setLoading(false);
             setFetchingMore(false);
         }
-    }, [keyword, location, source, dateRange]);
+    }, [keyword, location, source, dateRange, user]);
 
     // Effect for Filters (Debounced)
     useEffect(() => {
@@ -137,7 +152,7 @@ export default function JobPortal() {
 
                     <div className="flex flex-1 overflow-hidden p-4 gap-4 bg-background">
                         {/* Left: Job List Card */}
-                        <div className="w-[400px] flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden shadow-sm">
+                        <div className="w-[400px] flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden">
                             <div className="flex-1 overflow-y-auto custom-scrollbar bg-card">
                                 {loading && page === 1 ? (
                                     <JobListSkeleton />
@@ -172,9 +187,13 @@ export default function JobPortal() {
                         </div>
 
                         {/* Right: Job Details Card */}
-                        <div className="flex-1 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden shadow-sm">
+                        <div className="flex-1 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden">
                             <div className="flex-1 overflow-y-auto bg-card custom-scrollbar">
-                                <JobDetails job={selectedJob} />
+                                {loading && page === 1 ? (
+                                    <JobDetailsSkeleton />
+                                ) : (
+                                    <JobDetails job={selectedJob} />
+                                )}
                             </div>
                         </div>
                     </div>
