@@ -9,6 +9,7 @@ yarn-error.log
 coverage
 .vscode
 
+
 /src/generated/prisma
 
 /src/generated/prisma
