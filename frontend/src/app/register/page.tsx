@@ -5,7 +5,6 @@ import { useAuth } from "@/context/AuthContext";
 import { authService } from "@/services/auth.service";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import Link from "next/link";
 import { Label } from "@/components/ui/label";
 
@@ -34,14 +33,14 @@ export default function RegisterPage() {
 
     return (
         <div className="flex h-screen items-center justify-center bg-background px-4">
-            <Card className="w-full max-w-md border-border/40 bg-card/50 backdrop-blur-sm">
-                <CardHeader>
-                    <CardTitle className="text-2xl text-center">Create Account</CardTitle>
-                    <CardDescription className="text-center">
+            <div className="w-full max-w-md bg-card rounded-xl border border-border overflow-hidden">
+                <div className="px-6 py-6 border-b border-border">
+                    <h1 className="text-2xl font-semibold text-center">Create Account</h1>
+                    <p className="text-muted-foreground text-sm text-center mt-1">
                         Join JobPilot to automate your job search
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
+                    </p>
+                </div>
+                <div className="p-6">
                     <form onSubmit={handleSubmit} className="space-y-4">
                         {error && <div className="text-red-500 text-sm text-center bg-red-500/10 p-2 rounded">{error}</div>}
                         <div className="space-y-2">
@@ -86,8 +85,8 @@ export default function RegisterPage() {
                             </Link>
                         </div>
                     </form>
-                </CardContent>
-            </Card>
+                </div>
+            </div>
         </div>
     );
 }

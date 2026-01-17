@@ -84,13 +84,23 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 ---
 
-## 8. Strictly Forbidden
+## 8. UI Design Standards
+
+- **Cards & Containers**: Use subtle borders (`border-border/50`) instead of box shadows for elevation. NEVER use `shadow-sm`, `shadow-md`, or `shadow-lg` on cards.
+- **Skeletons**: Use `bg-border` for skeleton loading states to ensure visibility in both light and dark modes.
+- **Buttons**: Use `shadow-none` on all buttons to maintain flat design consistency.
+- **Consistency**: All cards should use `rounded-xl` for consistent corner radius.
+
+---
+
+## 9. Strictly Forbidden
 
 - Hardcoded API base URLs or environment values
 - Copy-paste code across components
 - Business logic inside JSX
 - Over-engineering without clear justification
 - Introducing new patterns without team agreement
+- Box shadows on cards (use borders instead)
 
 ---
 

@@ -152,7 +152,7 @@ export default function JobPortal() {
 
                     <div className="flex flex-1 overflow-hidden p-4 gap-4 bg-background">
                         {/* Left: Job List Card */}
-                        <div className="w-[400px] flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden">
+                        <div className="w-[400px] flex flex-col bg-card rounded-xl border border-border overflow-hidden">
                             <div className="flex-1 overflow-y-auto custom-scrollbar bg-card">
                                 {loading && page === 1 ? (
                                     <JobListSkeleton />
@@ -187,7 +187,7 @@ export default function JobPortal() {
                         </div>
 
                         {/* Right: Job Details Card */}
-                        <div className="flex-1 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden">
+                        <div className="flex-1 flex flex-col bg-card rounded-xl border border-border overflow-hidden">
                             <div className="flex-1 overflow-y-auto bg-card custom-scrollbar">
                                 {loading && page === 1 ? (
                                     <JobDetailsSkeleton />

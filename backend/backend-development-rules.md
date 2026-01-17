@@ -117,6 +117,10 @@ They are designed to ensure **scalability, maintainability, security, and observ
 
 - **Linter**: ESLint with strict TypeScript config.
 - **Formatter**: Prettier.
+- **Module Format**: ES Modules only.
+  - **NEVER** use `require()` - always use ES `import`.
+  - All imports must include `.js` extension (e.g., `import { Service } from './service.js'`).
+  - Dynamic imports: Use `await import()` instead of `require()`.
 - **Imports**: Logical grouping (External -> Internal -> Relative).
 - **Naming**:
   - Files: `kebab-case.ts` (e.g., `user.controller.ts`)

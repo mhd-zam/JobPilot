@@ -15,7 +15,7 @@ export function MatchScore({ analysis }: MatchScoreProps) {
     else if (score >= 40) colorClass = "bg-yellow-500";
 
     return (
-        <div className="space-y-4 p-4 border rounded-lg bg-card text-card-foreground shadow-sm">
+        <div className="space-y-4 p-4 border rounded-lg bg-card text-card-foreground">
             <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-lg">Match Score</h3>
                 <span className={`text-xl font-bold ${score >= 70 ? 'text-green-500' : score >= 40 ? 'text-yellow-500' : 'text-red-500'}`}>

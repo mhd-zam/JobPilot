@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { JobService } from '../services/job.service.js';
+import { AuthService } from '../services/auth.service.js';
 import { z } from 'zod';
 
 const getJobsSchema = z.object({
@@ -13,41 +14,42 @@ const getJobsSchema = z.object({
 
 export class JobController {
     private static jobService = new JobService();
+    private static authService = new AuthService();
 
     static async getJobs(req: Request, res: Response, next: NextFunction) {
         try {
             const query = getJobsSchema.parse(req.query);
             let preferredRoles: string[] = [];
+            let userSkills: string[] = [];
 
             // If no keyword is provided, check if we can personalize results
             if (!query.keyword) {
                 // @ts-ignore
                 const userId = req.user?.userId;
                 if (userId) {
-                    // We need to fetch the user to get their preferences
-                    // Ideally check cache or use a lightweight query, but strict separation concerns:
-                    // We'll use AuthService or Prisma directly here for 'smart feed' logic
-                    // For now, let's assume we can get it via AuthService or just inject it if we had a userService.
-                    // To keep it simple without circular deps, let's use a quick Prisma call or AuthService.
-
-                    // Actually, let's use the AuthService since it's already serving AuthController
-                    const authService = new (require('../services/auth.service').AuthService)();
-                    const user = await authService.getUserById(userId);
-                    if (user && user.preferredRoles) {
-                        preferredRoles = user.preferredRoles;
+                    const user = await JobController.authService.getUserById(userId);
+                    if (user) {
+                        if (user.preferredRoles && user.preferredRoles.length > 0) {
+                            preferredRoles = user.preferredRoles;
+                        }
+                        if (user.skills && user.skills.length > 0) {
+                            userSkills = user.skills;
+                        }
+                        console.log('[JobController] Filtering with roles:', preferredRoles, 'skills:', userSkills);
+                    } else {
+                        console.log('[JobController] User not found:', userId);
                     }
+                } else {
+                    console.log('[JobController] No userId in request');
                 }
             }
-
-            // Convert page/limit to numbers for the service if needed, 
-            // but the service handles "Number(params.page)" internally currently.
-            // Ideally we'd refine the schema to transform, but let's keep it simple for now matching existing service.
 
             const result = await JobController.jobService.getJobs({
                 ...query,
                 page: query.page ? Number(query.page) : undefined,
                 limit: query.limit ? Number(query.limit) : undefined,
-                preferredRoles
+                preferredRoles,
+                userSkills
             });
 
             res.json(result);
@@ -56,4 +58,3 @@ export class JobController {
         }
     }
 }
-

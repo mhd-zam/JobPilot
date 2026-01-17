@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { resumeService, MatchAnalysis } from "@/services/resume.service";
 import { MatchScore } from "@/components/MatchScore";
+import { AIProcessingSkeleton } from "@/components/AIProcessingSkeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -132,10 +133,7 @@ export function JobDetails({ job }: JobDetailsProps) {
                     {user?.resumeText && (
                         <div className="mb-8">
                             {analyzing ? (
-                                <div className="p-4 border rounded-lg bg-muted/5 animate-pulse">
-                                    <div className="h-4 bg-muted w-1/3 mb-2 rounded"></div>
-                                    <div className="h-2 bg-muted w-full rounded"></div>
-                                </div>
+                                <AIProcessingSkeleton />
                             ) : analysis ? (
                                 <MatchScore analysis={analysis} />
                             ) : null}
