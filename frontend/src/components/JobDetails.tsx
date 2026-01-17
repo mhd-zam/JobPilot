@@ -156,14 +156,7 @@ export function JobDetails({ job }: JobDetailsProps) {
                         <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">
                             Description
                         </h3>
-                        <div className="
-              prose prose-slate dark:prose-invert max-w-none
-              prose-headings:font-bold prose-headings:text-foreground
-              prose-p:text-muted-foreground prose-p:leading-7 
-              prose-li:text-muted-foreground
-              prose-strong:text-foreground
-              prose-ul:list-disc prose-ul:pl-4
-            ">
+                        <div>
                             <div className="whitespace-pre-line">
                                 {job.description || "No detailed description available."}
                             </div>
