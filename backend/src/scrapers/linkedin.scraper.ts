@@ -9,7 +9,7 @@ export class LinkedinScraper {
     private static BASE_URL = 'https://www.linkedin.com';
     private static SESSION_PATH = path.join(process.cwd(), 'src', 'storage', 'linkedin_session.json');
 
-    static async scrape(locations: string[]): Promise<ScrapeResult> {
+    static async scrape(locations: string[], keywords: string[]): Promise<ScrapeResult> {
         const email = process.env.LINKEDIN_EMAIL;
         const password = process.env.LINKEDIN_PASSWORD;
 
@@ -20,6 +20,7 @@ export class LinkedinScraper {
         let browser: Browser | null = null;
         let page: Page | null = null;
         const allJobs: Job[] = [];
+        const seenJobIds = new Set<string>();
 
         try {
             await fs.ensureDir(path.dirname(this.SESSION_PATH));
@@ -32,7 +33,6 @@ export class LinkedinScraper {
             };
 
             if (await fs.pathExists(this.SESSION_PATH)) {
-
                 contextOptions.storageState = this.SESSION_PATH;
             }
 
@@ -47,7 +47,6 @@ export class LinkedinScraper {
             const isLoggedIn = await page.isVisible('.global-nav__me-photo, #global-nav-typeahead');
 
             if (!isLoggedIn) {
-
                 await page.goto(`${this.BASE_URL}/login`);
                 await randomDelay(1000, 2000);
 
@@ -69,10 +68,47 @@ export class LinkedinScraper {
             await page.goto(`${this.BASE_URL}/jobs/search/`, { waitUntil: 'domcontentloaded' });
             await randomDelay(2000, 3000);
 
-            for (const location of locations) {
+            // Combine locations and keywords for search permutations
+            // Limit to a reasonable number of combinations to avoid ban/timeout
+            const searchPermutations: { location: string, keyword: string }[] = [];
+
+            // Prioritize keywords (roles/skills)
+            const topKeywords = keywords.slice(0, 3); // Take top 3 keywords
+            const topLocations = locations.slice(0, 3); // Take top 3 locations
+
+            // If no keywords, just search locations (empty keyword)
+            if (topKeywords.length === 0) {
+                topLocations.forEach(loc => searchPermutations.push({ location: loc, keyword: '' }));
+            } else {
+                topLocations.forEach(loc => {
+                    topKeywords.forEach(kw => {
+                        searchPermutations.push({ location: loc, keyword: kw });
+                    });
+                });
+            }
+
+            for (const { location, keyword } of searchPermutations) {
+                console.log(`Scraping for "${keyword}" in "${location}"`);
 
                 // --- APPLY FILTERS ---
                 try {
+                    // 0. Keyword (if present)
+                    const keywordInputSelector = 'input[class*="jobs-search-box__keyboard-text-input"]';
+                    // Sometimes the selector is different on /jobs/search/
+                    // Try waiting for either desktop nav search or the jobs specific search input
+                    // We need to target the main jobs search input, not global nav
+
+                    const keywordInput = page.locator(keywordInputSelector).first(); // Simplified selector targeting
+                    if (await keywordInput.isVisible()) {
+                        await keywordInput.click();
+                        await randomDelay(500, 1000);
+                        await keywordInput.fill(''); // Clear
+                        if (keyword) {
+                            await keywordInput.type(keyword, { delay: 100 });
+                        }
+                        await randomDelay(500, 1000);
+                    }
+
                     // 1. Location
                     const locationInputSelector = 'input[aria-label="City, state, or zip code"]';
                     await page.waitForSelector(locationInputSelector, { timeout: 5000 });
@@ -88,7 +124,6 @@ export class LinkedinScraper {
                             await randomDelay(500, 1000);
                         }
                     } catch (e) {
-                        console.log('Failed to clear location input:', e);
                         /* ignore */
                     }
 
@@ -101,7 +136,6 @@ export class LinkedinScraper {
                     await randomDelay(2000, 4000);
 
                     // 2. Date Posted -> Past 24 hours
-
                     const dateFilterBtn = page.locator('button#searchFilter_timePostedRange, button[aria-label="Date posted filter"]').first();
                     if (await dateFilterBtn.isVisible()) {
                         await dateFilterBtn.click();
@@ -124,10 +158,8 @@ export class LinkedinScraper {
                                 await page.keyboard.press('Enter');
                             }
 
-                            await randomDelay(2000, 3000);
+                            await randomDelay(2500, 3500);
                             await page.waitForLoadState('domcontentloaded');
-                        } else {
-                            console.warn('"Past 24 hours" option not found.');
                         }
                     }
 

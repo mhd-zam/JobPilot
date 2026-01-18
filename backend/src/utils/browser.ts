@@ -6,7 +6,8 @@ export class BrowserManager {
     static async launch(): Promise<Browser> {
         if (!this.browser) {
             this.browser = await chromium.launch({
-                headless: false, // Set to false for debugging
+                headless: process.env.HEADLESS !== 'false',
+                args: ['--no-sandbox', '--disable-setuid-sandbox'],
             });
         }
         return this.browser;

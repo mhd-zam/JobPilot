@@ -10,6 +10,7 @@ COPY . .
 # We use ARG so it doesn't persist in the final image environment (which would block .env loading)
 ARG DATABASE_URL="mongodb://dummy:dummy@localhost:27017/dummy"
 RUN npx prisma generate
+RUN npx playwright install chromium --with-deps
 RUN npm run build
 
 # Production image
@@ -30,6 +31,7 @@ COPY prisma ./prisma
 # Generate prisma client in production environment to ensure binary compatibility
 ARG DATABASE_URL="mongodb://dummy:dummy@localhost:27017/dummy"
 RUN npx prisma generate
+RUN npx playwright install chromium --with-deps
 
 # Create a non-root user? 
 # Playwright image usually runs as root or pwuser. 

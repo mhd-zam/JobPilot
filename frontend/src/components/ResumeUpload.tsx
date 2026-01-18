@@ -14,14 +14,16 @@ import { Badge } from "@/components/ui/badge";
 interface ResumeUploadProps {
     forceOpen?: boolean;
     onComplete?: () => void;
+    initialStep?: 'upload' | 'edit';
+    triggerLabel?: string;
 }
 
-export function ResumeUpload({ forceOpen = false, onComplete }: ResumeUploadProps) {
+export function ResumeUpload({ forceOpen = false, onComplete, initialStep = 'upload', triggerLabel }: ResumeUploadProps) {
     const [resumeText, setResumeText] = useState("");
     const [isOpen, setIsOpen] = useState(forceOpen);
     const [loading, setLoading] = useState(false);
-    const { user, updateUser } = useAuth();
-    const [step, setStep] = useState<'upload' | 'edit'>('upload');
+    const { user, updateUser, refetchUser } = useAuth();
+    const [step, setStep] = useState<'upload' | 'edit'>(initialStep);
 
     // Edit Form State
     const [editData, setEditData] = useState({
@@ -40,15 +42,18 @@ export function ResumeUpload({ forceOpen = false, onComplete }: ResumeUploadProp
 
     useEffect(() => {
         setEditData({
-            experienceLevel: user.experienceLevel || "",
-            skills: user.skills || [],
-            preferredRoles: user.preferredRoles || [],
-            preferredLocations: user.preferredLocations || [],
+            experienceLevel: user?.experienceLevel || "",
+            skills: user?.skills || [],
+            preferredRoles: user?.preferredRoles || [],
+            preferredLocations: user?.preferredLocations || [],
             newSkill: "",
             newRole: "",
             newLocation: ""
         });
     }, [user, step]);
+
+
+    // ... (keep state)
 
     const handleUpload = async (text?: string, file?: File) => {
         setLoading(true);
@@ -64,13 +69,14 @@ export function ResumeUpload({ forceOpen = false, onComplete }: ResumeUploadProp
                 return;
             }
 
-            if (data.user) {
-                updateUser(data.user);
+            if (data?.user) {
+                await refetchUser();
                 toast.success("Resume Analyzed", { description: "Review and edit your details." });
                 setStep('edit');
             }
         } catch (error) {
-            toast.error("Upload Failed", { description: "Could not parse file." });
+            console.error("Resume upload failed:", error);
+            toast.error("Upload Failed", { description: "Could not process your resume." });
         } finally {
             setLoading(false);
         }
@@ -87,11 +93,10 @@ export function ResumeUpload({ forceOpen = false, onComplete }: ResumeUploadProp
             });
 
             if (data.user) {
-                updateUser(data.user);
+                await refetchUser();
                 toast.success("Profile Updated", { description: "Your profile is ready!" });
                 setIsOpen(false);
                 if (onComplete) onComplete();
-                // Reset step after closing
                 setTimeout(() => setStep('upload'), 500);
             }
         } catch (error) {
@@ -101,6 +106,11 @@ export function ResumeUpload({ forceOpen = false, onComplete }: ResumeUploadProp
             setLoading(false);
         }
     };
+
+
+
+
+
 
     const addItem = (field: 'skills' | 'preferredRoles' | 'preferredLocations', value: string, inputField: 'newSkill' | 'newRole' | 'newLocation') => {
         if (!value.trim()) return;
@@ -128,7 +138,7 @@ export function ResumeUpload({ forceOpen = false, onComplete }: ResumeUploadProp
                 <DialogTrigger asChild>
                     <Button variant="outline" size="sm" className="gap-2">
                         <FileText className="w-4 h-4" />
-                        {user?.resumeText ? "Update Resume" : "Upload Resume"}
+                        {triggerLabel || (user?.resumeText ? "Update Resume" : "Upload Resume")}
                     </Button>
                 </DialogTrigger>
             )}

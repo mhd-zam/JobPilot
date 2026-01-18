@@ -2,14 +2,15 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { userService } from '@/services/user.service';
 
 export interface User {
     id: string;
     email: string;
-    name: string;
+    name?: string;
     resumeText?: string;
     skills?: string[];
-    experienceLevel?: string;
+    experienceLevel?: string | null;
     preferredRoles?: string[];
     preferredLocations?: string[];
 }
@@ -21,6 +22,7 @@ interface AuthContextType {
     login: (token: string, user: User) => void;
     logout: () => void;
     updateUser: (user: Partial<User>) => void;
+    refetchUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -66,8 +68,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         localStorage.setItem('user', JSON.stringify(updatedUser));
     };
 
+    const refetchUser = async () => {
+        try {
+            if (!token) return;
+            const latestUser = await userService.getMe();
+            setUser(latestUser);
+            localStorage.setItem('user', JSON.stringify(latestUser));
+        } catch (error) {
+            console.error("Failed to refetch user", error);
+        }
+    };
+
     return (
-        <AuthContext.Provider value={{ user, token, isLoading, login, logout, updateUser }}>
+        <AuthContext.Provider value={{ user, token, isLoading, login, logout, updateUser, refetchUser }}>
             {children}
         </AuthContext.Provider>
     );

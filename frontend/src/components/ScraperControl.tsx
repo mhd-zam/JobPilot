@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
+import { api } from "@/services/api";
 import { Loader2, RefreshCw } from "lucide-react";
 import { Input } from "@/components/ui/input";
 

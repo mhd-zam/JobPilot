@@ -87,9 +87,14 @@ export default function ProfilePage() {
                                 </div>
                             </div>
 
-                            {/* Action Button */}
-                            <div className="shrink-0">
+                            {/* Action Buttons */}
+                            <div className="shrink-0 flex flex-col gap-2">
                                 <ResumeUpload />
+                                {hasResume && (
+                                    <div className="w-full">
+                                        <ResumeUpload initialStep="edit" triggerLabel="Edit Details" />
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

@@ -5,20 +5,18 @@ import { ResumeUpload } from "@/components/ResumeUpload";
 import { useEffect, useState } from "react";
 
 export function OnboardingCheck() {
-    const { user, loading } = useAuth();
+    const { user, isLoading } = useAuth();
     const [showOnboarding, setShowOnboarding] = useState(false);
 
     useEffect(() => {
-        if (!loading && user) {
+        if (!isLoading && user) {
             // Show if user is logged in but hasn't uploaded a resume yet
-            // Assuming empty resumeText means they haven't uploaded
+            // Only auto-open, never auto-close (wait for onComplete)
             if (!user.resumeText) {
                 setShowOnboarding(true);
-            } else {
-                setShowOnboarding(false);
             }
         }
-    }, [user, loading]);
+    }, [user, isLoading]);
 
     if (!showOnboarding) return null;
 
