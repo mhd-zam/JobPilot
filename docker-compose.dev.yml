@@ -1,0 +1,57 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: deps # Or separate dev dockerfile, but for now we just want env. Usually in dev we use just node image and mount volume.
+      # Actually for dev it's better to just run npm run dev.
+      # But if user wants docker dev env:
+    image: node:20-alpine
+    working_dir: /app
+    command: npm run dev
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+    networks:
+      - job-automation-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: builder # We need all deps, actually better to just rely on volume
+    image: mcr.microsoft.com/playwright:v1.40.1-jammy
+    working_dir: /app
+    command: npm run dev
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - /app/dist
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=development
+    networks:
+      - job-automation-network
+
+  # NGINX is optional in dev if you access ports directly, but good for testing routing
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - job-automation-network
+
+networks:
+  job-automation-network:
+    driver: bridge
