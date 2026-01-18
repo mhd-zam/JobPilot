@@ -6,6 +6,7 @@ import { scrapeRoutes } from './routes/scrape.routes.js';
 import { jobRoutes } from './routes/job.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import resumeRoutes from './routes/resume.routes.js';
+import userRoutes from './routes/user.routes.js';
 import { logger } from './utils/logger.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
@@ -28,6 +29,7 @@ app.use('/api/scrape', scrapeRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/resume', resumeRoutes);
+app.use('/api/user', userRoutes);
 
 
 // Health check

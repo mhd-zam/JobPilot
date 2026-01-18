@@ -28,6 +28,7 @@ COPY --from=builder /app/dist ./dist
 # Copy prismaschema if needed for runtime, though usually generated client is enough if bundled or in node_modules
 COPY prisma ./prisma
 # Generate prisma client in production environment to ensure binary compatibility
+ARG DATABASE_URL="mongodb://dummy:dummy@localhost:27017/dummy"
 RUN npx prisma generate
 
 # Create a non-root user? 

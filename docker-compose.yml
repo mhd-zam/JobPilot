@@ -4,6 +4,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: runner
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost/api
     restart: always
     environment:
       - NODE_ENV=production

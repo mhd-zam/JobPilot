@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/sonner";
+import { OnboardingCheck } from "@/components/OnboardingCheck";
 
 const inter = Inter({
     subsets: ["latin"],
@@ -31,6 +32,7 @@ export default function RootLayout({
                 >
                     <AuthProvider>
                         {children}
+                        <OnboardingCheck />
                         <Toaster />
                     </AuthProvider>
                 </ThemeProvider>

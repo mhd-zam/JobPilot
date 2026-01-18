@@ -7,7 +7,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ResumeUpload } from "@/components/ResumeUpload";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -121,8 +120,7 @@ export function Header() {
                         </div>
                     )}
 
-                    {/* Resume Upload (Only if Logged In) */}
-                    {user && <ResumeUpload />}
+
 
                     {/* Mobile Menu */}
                     <div className="md:hidden">

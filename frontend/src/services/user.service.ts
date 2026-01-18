@@ -1,0 +1,24 @@
+import { api } from "@/lib/api";
+
+export interface User {
+    id: string;
+    email: string;
+    name?: string;
+    resumeText?: string;
+    skills?: string[];
+    experienceLevel?: string | null;
+    preferredRoles?: string[];
+    preferredLocations?: string[];
+}
+
+export const userService = {
+    getMe: async () => {
+        const response = await api.get<{ user: User }>('/auth/me'); // Or /user/profile if you prefer, but auth/me usually returns full user
+        return response.data.user;
+    },
+
+    updateProfile: async (data: Partial<User>) => {
+        const response = await api.put<{ success: boolean; user: User }>('/user/profile', data);
+        return response.data;
+    }
+};
