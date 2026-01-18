@@ -59,7 +59,42 @@ Output (JSON only):
 }
 `;
 
+const RESUME_TAILOR_PROMPT = `
+You are a Professional Resume Writer.
+Task: Tailor the Candidate's Resume to better fit the Job Description.
+
+Rules:
+1. Keep the same structure as the original resume (or improves it slightly using Markdown).
+2. Rewrite the "Summary" or "Objective" to align with the Job Description keywords.
+3. Highlight specific experiences that match the Job Requirements.
+4. Do NOT invent false information. Only emphasize existing skills/experience.
+5. Output the full resume text in Markdown.
+`;
+
 export class AiService {
+
+
+    async generateTailoredResume(resumeText: string, jobDescription: string) {
+        const prompt = `
+        ${RESUME_TAILOR_PROMPT}
+
+        ORIGINAL RESUME:
+        ${resumeText.substring(0, 15000)}
+
+        JOB DESCRIPTION:
+        ${jobDescription.substring(0, 5000)}
+        `;
+
+        try {
+            const result = await this.model.generateContent(prompt);
+            const response = await result.response;
+            return response.text();
+        } catch (error) {
+            console.error("AI Resume Tailoring Failed:", error);
+            return resumeText; // Fallback to original
+        }
+    }
+
     private model;
 
     constructor() {

@@ -27,17 +27,30 @@ interface JobDetailsProps {
     job: Job | null;
 }
 
+import { ApplicationModal } from "./ApplicationModal";
+import { applicationService, GeneratedApplication } from "@/services/application.service";
+import { Sparkles, FileText } from "lucide-react";
+
 export function JobDetails({ job }: JobDetailsProps) {
     // 1. Hooks (Must be at top)
     const { user } = useAuth();
     const [analysis, setAnalysis] = useState<MatchAnalysis | null>(null);
     const [analyzing, setAnalyzing] = useState(false);
 
-    // Reset analysis when job changes
+    // Application Generation State
+    const [application, setApplication] = useState<GeneratedApplication | null>(null);
+    const [showAppModal, setShowAppModal] = useState(false);
+
+    // Reset analysis and fetch application when job changes
     useEffect(() => {
         setAnalysis(null);
-        if (job && user && user.resumeText) {
-            analyzeJob(job.description || job.title);
+        setApplication(null);
+        if (job) {
+            if (user && user.resumeText) {
+                analyzeJob(job.description || job.title);
+            }
+            // Fetch existing application
+            applicationService.getByJob(job.id).then(setApplication).catch(console.error);
         }
     }, [job?.id, user?.resumeText]);
 
@@ -117,6 +130,25 @@ export function JobDetails({ job }: JobDetailsProps) {
                                 <ExternalLink className="ml-2 h-4 w-4" />
                             </a>
                         </Button>
+
+                        <Button
+                            variant="outline"
+                            className="h-10 gap-2 rounded-md border-primary/20 hover:bg-primary/5 hover:border-primary/50 text-foreground"
+                            onClick={() => setShowAppModal(true)}
+                        >
+                            {application ? (
+                                <>
+                                    <FileText className="h-4 w-4 text-primary" />
+                                    View Application
+                                </>
+                            ) : (
+                                <>
+                                    <Sparkles className="h-4 w-4 text-primary" />
+                                    Generate Application
+                                </>
+                            )}
+                        </Button>
+
                         <Button variant="outline" size="icon" className="h-10 w-10 rounded-md border-border hover:bg-muted hover:border-primary/50 shadow-none">
                             <Bookmark className="h-4 w-4" />
                         </Button>
@@ -182,6 +214,15 @@ export function JobDetails({ job }: JobDetailsProps) {
                     <div className="h-8"></div>
                 </div>
             </div>
+
+            <ApplicationModal
+                jobId={job.id}
+                jobTitle={job.title}
+                existingApplication={application}
+                open={showAppModal}
+                onOpenChange={setShowAppModal}
+                onApplicationUpdated={setApplication}
+            />
         </div>
     );
 }
