@@ -27,19 +27,21 @@ interface JobDetailsProps {
     job: Job | null;
 }
 
-import { ApplicationModal } from "./ApplicationModal";
+// ... (imports remain)
+import { useRouter } from "next/navigation";
 import { applicationService, GeneratedApplication } from "@/services/application.service";
 import { Sparkles, FileText } from "lucide-react";
 
 export function JobDetails({ job }: JobDetailsProps) {
     // 1. Hooks (Must be at top)
+    const router = useRouter();
     const { user } = useAuth();
     const [analysis, setAnalysis] = useState<MatchAnalysis | null>(null);
     const [analyzing, setAnalyzing] = useState(false);
 
     // Application Generation State
     const [application, setApplication] = useState<GeneratedApplication | null>(null);
-    const [showAppModal, setShowAppModal] = useState(false);
+    // Modal state removed
 
     // Reset analysis and fetch application when job changes
     useEffect(() => {
@@ -134,7 +136,7 @@ export function JobDetails({ job }: JobDetailsProps) {
                         <Button
                             variant="outline"
                             className="h-10 gap-2 rounded-md border-primary/20 hover:bg-primary/5 hover:border-primary/50 text-foreground"
-                            onClick={() => setShowAppModal(true)}
+                            onClick={() => router.push(`/applications/${job.id}`)}
                         >
                             {application ? (
                                 <>
@@ -215,14 +217,7 @@ export function JobDetails({ job }: JobDetailsProps) {
                 </div>
             </div>
 
-            <ApplicationModal
-                jobId={job.id}
-                jobTitle={job.title}
-                existingApplication={application}
-                open={showAppModal}
-                onOpenChange={setShowAppModal}
-                onApplicationUpdated={setApplication}
-            />
+            {/* Modal removed */}
         </div>
     );
 }
