@@ -21,10 +21,10 @@ export function TemplateSelector({ selected, onSelect }: TemplateSelectorProps) 
                     key={t.id}
                     onClick={() => onSelect(t.id)}
                     className={cn(
-                        "flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs font-medium transition-all hover:bg-muted",
+                        "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
                         selected === t.id
-                            ? "bg-primary/10 border-primary text-primary hover:bg-primary/15"
-                            : "bg-background border-border text-muted-foreground hover:text-foreground"
+                            ? "bg-primary text-primary-foreground shadow-sm"
+                            : "bg-background border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                 >
                     {t.name}

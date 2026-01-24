@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
+import ReactMarkdown from "react-markdown";
 import { useAuth } from "@/context/AuthContext";
 import { applicationService, GeneratedApplication } from "@/services/application.service";
 import { jobService } from "@/services/job.service";
@@ -242,18 +243,20 @@ export default function ApplicationPage({ params }: { params: Promise<{ jobId: s
                             </Button>
 
                             {/* Preview Area */}
-                            <div className="flex-1 overflow-y-auto custom-scrollbar p-8 flex flex-col items-center">
-                                {activeTab === 'resume' ? (
-                                    <div className="w-[210mm] min-h-[297mm] bg-white shadow-xl shadow-black/5 rounded-sm transition-transform duration-300">
-                                        <ResumePreview content={resume} template={selectedTemplate} />
+                            {activeTab === 'resume' ? (
+                                <div className="flex-1 overflow-hidden relative">
+                                    <ResumePreview content={resume} template={selectedTemplate} />
+                                </div>
+                            ) : (
+                                <div className="flex-1 overflow-y-auto custom-scrollbar p-8 flex flex-col items-center">
+                                    <div className="w-[210mm] min-h-[297mm] bg-white shadow-xl shadow-black/5 rounded-sm p-16 font-serif text-[11pt] leading-relaxed text-gray-800">
+                                        <div className="prose prose-sm max-w-none prose-p:leading-relaxed prose-headings:font-serif prose-headings:text-gray-900 break-words whitespace-pre-wrap">
+                                            <ReactMarkdown>{coverLetter || "Your cover letter preview will appear here."}</ReactMarkdown>
+                                        </div>
                                     </div>
-                                ) : (
-                                    <div className="w-[210mm] min-h-[297mm] bg-white shadow-xl shadow-black/5 rounded-sm p-16 font-serif text-[11pt] leading-relaxed text-gray-800 whitespace-pre-wrap">
-                                        {coverLetter || "Your cover letter preview will appear here."}
-                                    </div>
-                                )}
-                                <div className="h-16" /> {/* Bottom spacer */}
-                            </div>
+                                    <div className="h-16" /> {/* Bottom spacer */}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </Tabs>

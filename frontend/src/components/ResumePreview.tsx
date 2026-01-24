@@ -1,8 +1,10 @@
-import React, { useRef } from "react";
+import React, { useState } from "react";
 import { TemplateType, ClassicTemplate, ModernTemplate, MinimalistTemplate } from "./templates/ResumeTemplates";
-import { useReactToPrint } from "react-to-print";
+import { pdfService } from "@/services/pdf.service";
 import { Button } from "./ui/button";
-import { Download, Printer } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface ResumePreviewProps {
     content: string;
@@ -10,16 +12,33 @@ interface ResumePreviewProps {
 }
 
 export function ResumePreview({ content, template }: ResumePreviewProps) {
-    const printRef = useRef<HTMLDivElement>(null);
+    const [isDownloading, setIsDownloading] = useState(false);
 
-    const handlePrint = useReactToPrint({
-        contentRef: printRef,
-        documentTitle: `Tailored_Resume_${template}`,
-    });
+    const handleDownload = async () => {
+        if (!content.trim()) {
+            toast.error("No content to download");
+            return;
+        }
 
-    // Determine which component to render
+        setIsDownloading(true);
+        try {
+            await pdfService.downloadPdf({
+                content,
+                template,
+                filename: `Resume_${template}`,
+            });
+            toast.success("PDF downloaded successfully");
+        } catch (error) {
+            console.error("PDF download failed:", error);
+            toast.error("Failed to download PDF. Please try again.");
+        } finally {
+            setIsDownloading(false);
+        }
+    };
+
+    // Determine which component to render for preview
     const renderTemplate = () => {
-        const props = { content, ref: printRef };
+        const props = { content };
         switch (template) {
             case "classic": return <ClassicTemplate {...props} />;
             case "modern": return <ModernTemplate {...props} />;
@@ -29,23 +48,35 @@ export function ResumePreview({ content, template }: ResumePreviewProps) {
     };
 
     return (
-        <div className="flex flex-col h-full bg-muted/30 p-4 rounded-lg border border-border">
-            {/* Controls */}
-            <div className="flex justify-end mb-4 gap-2">
-                <Button size="sm" onClick={() => handlePrint && handlePrint()}>
-                    <Download className="h-4 w-4 mr-2" /> Download PDF
+        <div className="flex flex-col h-full relative">
+            {/* Floating Action Bar */}
+            <div className="absolute top-4 right-4 z-10 print:hidden">
+                <Button
+                    size="sm"
+                    onClick={handleDownload}
+                    disabled={isDownloading || !content.trim()}
+                    className="shadow-lg hover:shadow-xl transition-all"
+                >
+                    {isDownloading ? (
+                        <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Generating...
+                        </>
+                    ) : (
+                        <>
+                            <Download className="h-4 w-4 mr-2" />
+                            Download PDF
+                        </>
+                    )}
                 </Button>
             </div>
 
-            {/* Preview Area - Scaled down to fit if needed, or scrollable */}
-            <div className="flex-1 overflow-auto bg-gray-100/50 rounded-md border border-neutral-200 p-8 flex justify-center shadow-inner">
-                {/* 
-                  We intentionally render the actual printable component here.
-                  react-to-print will grab the content of the ref.
-                  We add a wrapper for visual scaling in preview if desired, 
-                  but strictly speaking, showing it 'as is' is best for WYSIWYG.
-                */}
-                <div className="origin-top scale-75 md:scale-90 lg:scale-100 transition-transform">
+            {/* Preview Container - Centered & Scrollable */}
+            <div className="flex-1 overflow-auto custom-scrollbar flex justify-center p-8 bg-zinc-100">
+                <div className={cn(
+                    "origin-top transition-transform duration-200 shadow-xl print:shadow-none bg-white",
+                    "scale-[0.85] md:scale-90 lg:scale-100"
+                )}>
                     {renderTemplate()}
                 </div>
             </div>

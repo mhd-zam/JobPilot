@@ -10,6 +10,7 @@ const envSchema = z.object({
     LINKEDIN_PASSWORD: z.string().min(1, "LinkedIn Password is required"),
     JWT_SECRET: z.string().min(10, "JWT Secret must be at least 10 chars"),
     GEMINI_API_KEY: z.string().min(1, "Gemini API Key is required"),
+    FRONTEND_URL: z.string().default('http://frontend:3000'),
 });
 
 const parseEnv = () => {
