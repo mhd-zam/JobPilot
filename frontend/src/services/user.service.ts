@@ -9,6 +9,7 @@ export interface User {
     experienceLevel?: string | null;
     preferredRoles?: string[];
     preferredLocations?: string[];
+    targetSkills?: string[];
 }
 
 export const userService = {
@@ -19,6 +20,16 @@ export const userService = {
 
     updateProfile: async (data: Partial<User>) => {
         const response = await api.put<{ success: boolean; user: User }>('/user/profile', data);
+        return response.data;
+    },
+
+    addTargetSkill: async (skill: string) => {
+        const response = await api.post<{ success: boolean; user: User }>('/user/target-skills', { skill });
+        return response.data;
+    },
+
+    removeTargetSkill: async (skill: string) => {
+        const response = await api.delete<{ success: boolean; user: User }>(`/user/target-skills/${encodeURIComponent(skill)}`);
         return response.data;
     }
 };

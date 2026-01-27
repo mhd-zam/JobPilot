@@ -20,8 +20,25 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function ProfilePage() {
-    const { user, isLoading } = useAuth();
+    const { user, isLoading, updateUser } = useAuth();
     const router = useRouter();
+
+    const handleRemoveSkill = async (skill: string) => {
+        if (!user) return;
+        const currentTarget = user.targetSkills || [];
+        const newTarget = currentTarget.filter(s => s !== skill);
+        // Optimistic update
+        updateUser({ targetSkills: newTarget });
+
+        try {
+            const { userService } = await import("@/services/user.service");
+            await userService.removeTargetSkill(skill);
+        } catch (error) {
+            console.error("Failed to remove skill", error);
+            // Revert
+            updateUser({ targetSkills: currentTarget });
+        }
+    };
 
     useEffect(() => {
         if (!isLoading && !user) {
@@ -208,6 +225,47 @@ export default function ProfilePage() {
                         </div>
                     </div>
 
+                    {/* Skills to Upgrade Section */}
+                    <div className="bg-card rounded-xl border border-border overflow-hidden">
+                        <div className="px-6 py-4 border-b border-border bg-orange-500/5">
+                            <div className="flex items-center gap-2 text-base font-semibold text-orange-700 dark:text-orange-400">
+                                <div className="h-8 w-8 rounded-lg bg-orange-100 dark:bg-orange-900/20 flex items-center justify-center">
+                                    <Sparkles className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                                </div>
+                                Skills to Upgrade
+                            </div>
+                            <p className="text-muted-foreground text-sm mt-1">
+                                Skills you've marked to learn from job market gaps
+                            </p>
+                        </div>
+                        <div className="p-6">
+                            {user.targetSkills && user.targetSkills.length > 0 ? (
+                                <div className="flex flex-wrap gap-2">
+                                    {user.targetSkills.map((skill, i) => (
+                                        <Badge
+                                            key={i}
+                                            variant="outline"
+                                            className="pl-3 pr-1 py-1.5 rounded-full text-sm font-normal border-orange-200 bg-orange-50 text-orange-800 dark:bg-orange-950/30 dark:border-orange-900 dark:text-orange-300 gap-2 hover:bg-orange-100 dark:hover:bg-orange-900/50 transition-colors"
+                                        >
+                                            {skill}
+                                            <button
+                                                onClick={() => handleRemoveSkill(skill)}
+                                                className="h-5 w-5 rounded-full flex items-center justify-center hover:bg-orange-200 dark:hover:bg-orange-800 transition-colors"
+                                            >
+                                                <XCircle className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-3 text-muted-foreground">
+                                    <CheckCircle2 className="h-5 w-5 text-green-500" />
+                                    <span className="text-sm">You haven't marked any skills to upgrade yet. Keep it up!</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
                     {/* Skills Section */}
                     <div className="bg-card rounded-xl border border-border overflow-hidden">
                         <div className="px-6 py-4 border-b border-border bg-muted/50">
@@ -245,8 +303,8 @@ export default function ProfilePage() {
 
                     {/* Bottom Spacing */}
                     <div className="h-8" />
-                </div>
-            </main>
-        </div>
+                </div >
+            </main >
+        </div >
     );
 }

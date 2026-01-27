@@ -42,6 +42,7 @@ model User {
   experienceLevel    String?
   preferredRoles     String[] @default([])
   preferredLocations String[] @default([])
+  targetSkills       String[] @default([])
 
   applications GeneratedApplication[]
 

@@ -23,6 +23,7 @@ export class UserRepository {
         experienceLevel?: string | null;
         preferredRoles?: string[];
         preferredLocations?: string[];
+        targetSkills?: string[];
     }) {
         return prisma.user.update({
             where: { id: userId },
@@ -34,7 +35,8 @@ export class UserRepository {
                 skills: true,
                 experienceLevel: true,
                 preferredRoles: true,
-                preferredLocations: true
+                preferredLocations: true,
+                targetSkills: true
             }
         });
     }

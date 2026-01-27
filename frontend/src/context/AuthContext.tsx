@@ -13,6 +13,7 @@ export interface User {
     experienceLevel?: string | null;
     preferredRoles?: string[];
     preferredLocations?: string[];
+    targetSkills?: string[];
 }
 
 interface AuthContextType {
