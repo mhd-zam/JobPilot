@@ -9,6 +9,7 @@ import resumeRoutes from './routes/resume.routes.js';
 import userRoutes from './routes/user.routes.js';
 import applicationRoutes from './routes/application.routes.js';
 import pdfRoutes from './routes/pdf.routes.js';
+import companyRoutes from './routes/company.routes.js';
 import { logger } from './utils/logger.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
@@ -34,6 +35,7 @@ app.use('/api/resume', resumeRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/applications', applicationRoutes);
 app.use('/api/pdf', pdfRoutes);
+app.use('/api/companies', companyRoutes);
 
 
 // Health check

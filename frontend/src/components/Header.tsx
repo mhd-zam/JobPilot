@@ -61,6 +61,16 @@ export function Header() {
                                 Configure
                             </Link>
                         </Button>
+                        <Button
+                            variant={pathname === "/companies" ? "secondary" : "ghost"}
+                            size="sm"
+                            asChild
+                            className={pathname === "/companies" ? "bg-secondary text-foreground" : "text-muted-foreground"}
+                        >
+                            <Link href="/companies">
+                                Tracked Companies
+                            </Link>
+                        </Button>
                     </nav>
                 </div>
 
@@ -149,6 +159,12 @@ export function Header() {
                                     <Link href="/configure" className="flex items-center gap-2 cursor-pointer">
                                         <Settings className="h-4 w-4" />
                                         Configure Scrapers
+                                    </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                    <Link href="/companies" className="flex items-center gap-2 cursor-pointer">
+                                        <SearchIcon className="h-4 w-4" />
+                                        Tracked Companies
                                     </Link>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>

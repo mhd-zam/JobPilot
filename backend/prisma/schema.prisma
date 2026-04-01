@@ -12,6 +12,8 @@ model Job {
   id                    String                 @id @default(auto()) @map("_id") @db.ObjectId
   title                 String
   company               String
+  companyId             String?                @db.ObjectId
+  companyRef            Company?               @relation(fields: [companyId], references: [id])
   location              String
   applyUrl              String
   source                String
@@ -80,4 +82,22 @@ model JobAnalysisCache {
 
   @@unique([userId, jobDescHash])
   @@map("job_analysis_cache")
+}
+
+model Company {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  name             String   @unique
+  category         String?
+  location         String?
+  salaryRangeLpa   String?
+  domainTechStack  String?
+  whyConsider      String?
+  careersWebsite   String?
+  hrEmail          String?
+  tier             String?
+  jobs             Job[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("companies")
 }

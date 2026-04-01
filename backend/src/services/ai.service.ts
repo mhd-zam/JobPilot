@@ -71,6 +71,28 @@ Rules:
 5. Output the full resume text in Markdown.
 `;
 
+const TARGETED_JOBS_PROMPT = `
+You are an expert Job Listing Extractor.
+Task: Extract job postings from raw text/HTML scraped from a company's career page. 
+Filter the jobs to match only the TARGET ROLES provided.
+
+Output MUST BE a JSON array of objects (return empty array if none found):
+[
+  {
+    "title": "exact job title",
+    "applyUrl": "full absolute url to apply (resolve relative paths using BASE URL)",
+    "location": "job location",
+    "description": "brief 1-2 sentence preview"
+  }
+]
+
+Rules:
+1. Only return jobs matching one of the TARGET ROLES.
+2. applyUrl must be an absolute URL.
+3. If no matching jobs are found, return [].
+`;
+
+
 export class AiService {
 
 
@@ -99,7 +121,7 @@ export class AiService {
 
     constructor() {
         // Fallback to a model available to the user's API key
-        this.model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-preview-09-2025" });
+        this.model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
     }
 
     async analyzeMatch(resumeText: string, jobDescription: string) {
@@ -191,6 +213,31 @@ export class AiService {
         } catch (error) {
             console.error("AI Profile Extraction Failed:", error);
             return { skills: [], experienceLevel: null, preferredRoles: [], preferredLocations: [] };
+        }
+    }
+
+    async extractTargetedJobs(pageText: string, baseUrl: string, targetRoles: string[]) {
+        const prompt = `
+        ${TARGETED_JOBS_PROMPT}
+
+        TARGET ROLES: ${targetRoles.join(", ")}
+        BASE URL: ${baseUrl}
+
+        SCRAPED CONTENT:
+        ${pageText.substring(0, 30000)}
+        `;
+
+        try {
+            const result = await this.model.generateContent(prompt);
+            const response = await result.response;
+            const text = response.text();
+
+            const cleaned = text.replace(/```json/g, '').replace(/```/g, '').trim();
+            const jobs = JSON.parse(cleaned);
+            return Array.isArray(jobs) ? jobs : [];
+        } catch (error) {
+            console.error("AI Targeted Jobs Extraction Failed:", error);
+            return [];
         }
     }
 }
