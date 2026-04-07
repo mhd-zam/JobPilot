@@ -13,21 +13,17 @@ import { TemplateType } from "@/components/templates/ResumeTemplates";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
 import {
     Loader2,
     ArrowLeft,
     Sparkles,
     Copy,
-    Download,
     Maximize2,
     Minimize2,
-    LayoutTemplate,
-    Search
+    LayoutTemplate
 } from "lucide-react";
 import { toast } from "sonner";
 import { Header } from "@/components/Header";
-import { Badge } from "@/components/ui/badge";
 
 export default function ApplicationPage({ params }: { params: Promise<{ jobId: string }> }) {
     const { jobId } = use(params);
@@ -58,7 +54,7 @@ export default function ApplicationPage({ params }: { params: Promise<{ jobId: s
         const fetchData = async () => {
             try {
                 const [jobData, appData] = await Promise.all([
-                    jobService.getJobs({}).then(res => res.data.find(j => j.id === jobId) || null),
+                    jobService.getJobs({}).then((res: { data: Job[] }) => res.data.find(j => j.id === jobId) || null),
                     applicationService.getByJob(jobId)
                 ]);
 

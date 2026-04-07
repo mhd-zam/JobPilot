@@ -8,9 +8,6 @@ import { MatchScore } from "@/components/MatchScore";
 import { AIProcessingSkeleton } from "@/components/AIProcessingSkeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
 import {
     ExternalLink,
     Bookmark,
@@ -18,7 +15,6 @@ import {
     MapPin,
     Clock,
     Share2,
-    DollarSign,
     CheckCircle2,
     Briefcase
 } from "lucide-react";
@@ -43,19 +39,6 @@ export function JobDetails({ job }: JobDetailsProps) {
     const [application, setApplication] = useState<GeneratedApplication | null>(null);
     // Modal state removed
 
-    // Reset analysis and fetch application when job changes
-    useEffect(() => {
-        setAnalysis(null);
-        setApplication(null);
-        if (job) {
-            if (user && user.resumeText) {
-                analyzeJob(job.description || job.title);
-            }
-            // Fetch existing application
-            applicationService.getByJob(job.id).then(setApplication).catch(console.error);
-        }
-    }, [job?.id, user?.resumeText]);
-
     const analyzeJob = async (description: string) => {
         setAnalyzing(true);
         try {
@@ -67,6 +50,29 @@ export function JobDetails({ job }: JobDetailsProps) {
             setAnalyzing(false);
         }
     };
+
+    // Reset analysis and fetch application when job changes
+    useEffect(() => {
+        setAnalysis(null);
+        setApplication(null);
+
+        let mounted = true;
+
+        if (job) {
+            if (user && user.resumeText) {
+                analyzeJob(job.description || job.title);
+            }
+            // Fetch existing application
+            applicationService.getByJob(job.id).then((app) => {
+                if (mounted) setApplication(app);
+            }).catch(console.error);
+        }
+
+        return () => {
+            mounted = false;
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [job, user?.resumeText]);
 
     // 2. Conditional Rendering (Early returns)
     if (!job) {

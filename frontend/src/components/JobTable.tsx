@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Building2, Calendar, ChevronRight, MapPin } from "lucide-react";
+import { Building2, ChevronRight, MapPin } from "lucide-react";
 import { JobDetailSheet } from "./JobDetailSheet";
 
 interface JobTableProps {

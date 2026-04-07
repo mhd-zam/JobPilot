@@ -16,7 +16,7 @@ export function EmptyState({ onReset }: EmptyStateProps) {
             <div className="space-y-1">
                 <h3 className="font-semibold text-lg">No jobs found</h3>
                 <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                    We couldn't find any jobs matching your current filters. Try adjusting your search or sync new jobs.
+                    We couldn&apos;t find any jobs matching your current filters. Try adjusting your search or sync new jobs.
                 </p>
             </div>
             {onReset && (

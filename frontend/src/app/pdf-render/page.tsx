@@ -11,12 +11,10 @@ function PdfRenderContent() {
     const [content, setContent] = useState<string>("");
     const [template, setTemplate] = useState<TemplateType>("classic");
     const [error, setError] = useState<string>("");
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(!!token);
 
     useEffect(() => {
         if (!token) {
-            setError("Missing token");
-            setIsLoading(false);
             return;
         }
 
@@ -39,6 +37,14 @@ function PdfRenderContent() {
                 setIsLoading(false);
             });
     }, [token]);
+
+    if (!token) {
+        return (
+            <div className="flex items-center justify-center min-h-screen bg-white">
+                <div className="text-red-500">Missing token</div>
+            </div>
+        );
+    }
 
     if (isLoading) {
         return (

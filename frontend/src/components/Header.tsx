@@ -6,7 +6,7 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -24,7 +24,8 @@ export function Header() {
     const { user, logout } = useAuth();
 
     useEffect(() => {
-        setMounted(true);
+        const timeout = setTimeout(() => setMounted(true), 0);
+        return () => clearTimeout(timeout);
     }, []);
 
     return (

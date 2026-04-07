@@ -18,7 +18,7 @@ interface SidebarFiltersProps {
 }
 
 export function SidebarFilters({ filters, setFilters }: SidebarFiltersProps) {
-    const handleChange = (key: keyof FilterState, value: any) => {
+    const handleChange = (key: keyof FilterState, value: string | boolean) => {
         setFilters({ ...filters, [key]: value });
     };
 
