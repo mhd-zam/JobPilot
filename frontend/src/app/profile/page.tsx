@@ -235,7 +235,7 @@ export default function ProfilePage() {
                                 Skills to Upgrade
                             </div>
                             <p className="text-muted-foreground text-sm mt-1">
-                                Skills you've marked to learn from job market gaps
+                                    Skills you&apos;ve marked to learn from job market gaps
                             </p>
                         </div>
                         <div className="p-6">
@@ -260,7 +260,7 @@ export default function ProfilePage() {
                             ) : (
                                 <div className="flex items-center gap-3 text-muted-foreground">
                                     <CheckCircle2 className="h-5 w-5 text-green-500" />
-                                    <span className="text-sm">You haven't marked any skills to upgrade yet. Keep it up!</span>
+                                    <span className="text-sm">You haven&apos;t marked any skills to upgrade yet. Keep it up!</span>
                                 </div>
                             )}
                         </div>

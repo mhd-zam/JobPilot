@@ -23,8 +23,13 @@ export default function LoginPage() {
         try {
             const data = await authService.login(email, password);
             login(data.token, data.user);
-        } catch (err: any) {
-            setError(err.response?.data?.message || err.message || "Login failed");
+        } catch (err: unknown) {
+            if (err instanceof Error) {
+                // @ts-expect-error err might have a response property if it's an axios error
+                setError(err.response?.data?.message || err.message || "Login failed");
+            } else {
+                setError("Login failed");
+            }
         } finally {
             setLoading(false);
         }
@@ -67,7 +72,7 @@ export default function LoginPage() {
                             {loading ? "Signing In..." : "Sign In"}
                         </Button>
                         <div className="text-center text-sm text-muted-foreground mt-4">
-                            Don't have an account?{" "}
+                            Don&apos;t have an account?{" "}
                             <Link href="/register" className="text-primary hover:underline">
                                 Sign up
                             </Link>

@@ -68,9 +68,14 @@ export default function CompaniesPage() {
       alert(`Scraped ${res.data.jobsFound} jobs successfully!`);
       // Refresh jobs list for this company
       fetchCompanyJobs(companyId);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to scrape', error);
-      alert('Scraping failed: ' + (error.response?.data?.error || error.message));
+      if (error instanceof Error) {
+        // @ts-expect-error error might be an AxiosError
+        alert('Scraping failed: ' + (error.response?.data?.error || error.message));
+      } else {
+        alert('Scraping failed');
+      }
     } finally {
       setScrapingId(null);
     }

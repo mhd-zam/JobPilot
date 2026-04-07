@@ -5,17 +5,6 @@ import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 
 import { Button } from "@/components/ui/button"
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-    DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu"
-// Note: dropdown-menu component might need to be installed via shadcn if not already (it wasn't in my list).
-// I will blindly import it assuming standard shadcn structure, but if it fails I need to install it.
-// Actually, I didn't install dropdown-menu. I'll stick to a simple button toggle for now to avoid installing more components if not needed.
-// Or just install it. It's better to install it.
 
 export function ModeToggle() {
     const { setTheme } = useTheme()

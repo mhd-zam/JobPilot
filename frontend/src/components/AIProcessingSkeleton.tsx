@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles, Brain, Cpu, Search, Fingerprint, Scan, Code2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Sparkles, Brain, Search, Fingerprint, Scan, Code2 } from "lucide-react";
 
 export function AIProcessingSkeleton() {
     const [step, setStep] = useState(0);
@@ -17,11 +16,12 @@ export function AIProcessingSkeleton() {
     ];
 
     useEffect(() => {
+        const length = steps.length;
         const interval = setInterval(() => {
-            setStep((s) => (s + 1) % steps.length);
+            setStep((s) => (s + 1) % length);
         }, 1200);
         return () => clearInterval(interval);
-    }, []);
+    }, [steps.length]);
 
     const CurrentIcon = steps[step].icon;
 

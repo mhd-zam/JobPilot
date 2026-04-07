@@ -107,10 +107,11 @@ export default function JobPortal() {
         if (page > 1) {
             fetchJobs(false, page);
         }
-    }, [page]); // Removed fetchJobs from dependency to avoid loop, strictly page driven
+    }, [page, fetchJobs]);
 
     // Intersection Observer
     useEffect(() => {
+        const target = observerTarget.current;
         const observer = new IntersectionObserver(
             (entries) => {
                 if (entries[0].isIntersecting && hasMore && !loading && !fetchingMore) {
@@ -120,12 +121,12 @@ export default function JobPortal() {
             { threshold: 1.0 }
         );
 
-        if (observerTarget.current) {
-            observer.observe(observerTarget.current);
+        if (target) {
+            observer.observe(target);
         }
 
         return () => {
-            if (observerTarget.current) observer.unobserve(observerTarget.current);
+            if (target) observer.unobserve(target);
         };
     }, [hasMore, loading, fetchingMore]);
 

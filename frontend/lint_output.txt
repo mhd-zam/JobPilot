@@ -1,0 +1,13 @@
+
+> frontend@0.1.0 lint
+> eslint
+
+
+/app/frontend/src/components/mode-toggle.tsx
+   9:5  warning  'DropdownMenu' is defined but never used           @typescript-eslint/no-unused-vars
+  10:5  warning  'DropdownMenuContent' is defined but never used    @typescript-eslint/no-unused-vars
+  11:5  warning  'DropdownMenuItem' is defined but never used       @typescript-eslint/no-unused-vars
+  12:5  warning  'DropdownMenuTrigger' is defined but never used    @typescript-eslint/no-unused-vars
+  13:5  warning  'DropdownMenuSeparator' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 5 problems (0 errors, 5 warnings)

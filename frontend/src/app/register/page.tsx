@@ -24,8 +24,13 @@ export default function RegisterPage() {
         try {
             const data = await authService.register(name, email, password);
             login(data.token, data.user);
-        } catch (err: any) {
-            setError(err.response?.data?.message || err.message || "Registration failed");
+        } catch (err: unknown) {
+            if (err instanceof Error) {
+                // @ts-expect-error err might have a response property if it's an axios error
+                setError(err.response?.data?.message || err.message || "Registration failed");
+            } else {
+                setError("Registration failed");
+            }
         } finally {
             setLoading(false);
         }

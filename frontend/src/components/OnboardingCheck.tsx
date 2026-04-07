@@ -9,14 +9,21 @@ export function OnboardingCheck() {
     const [showOnboarding, setShowOnboarding] = useState(false);
 
     useEffect(() => {
+        let mounted = true;
         if (!isLoading && user) {
             // Show if user is logged in but hasn't uploaded a resume yet
             // Only auto-open, never auto-close (wait for onComplete)
-            if (!user.resumeText) {
-                setShowOnboarding(true);
+            if (!user.resumeText && mounted && !showOnboarding) {
+                // Avoid calling setState in effect directly, use a timeout
+                setTimeout(() => {
+                    if (mounted) setShowOnboarding(true);
+                }, 0);
             }
         }
-    }, [user, isLoading]);
+        return () => {
+            mounted = false;
+        };
+    }, [user, isLoading, showOnboarding]);
 
     if (!showOnboarding) return null;
 

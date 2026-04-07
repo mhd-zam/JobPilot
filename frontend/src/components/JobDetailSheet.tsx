@@ -5,14 +5,11 @@ import {
     Sheet,
     SheetContent,
     SheetHeader,
-    SheetTitle,
-    SheetFooter,
+    SheetTitle
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Building2, Calendar, ExternalLink, MapPin, Globe } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Calendar, ExternalLink, MapPin, Globe } from "lucide-react";
 
 interface JobDetailSheetProps {
     job: Job | null;
